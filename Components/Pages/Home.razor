@@ -7,15 +7,7 @@
 
 <PageTitle>Кухня расписаний · DevFest</PageTitle>
 
-@{
-    var orderTimes = plan.Operations.GroupBy(operation => operation.Order)
-        .ToDictionary(group => group.Key, group => (Start: group.Min(operation => operation.Start), End: group.Max(operation => operation.End)));
-    var lateOrders = orderDrafts.Select(draft => (draft.Id, Deadline: ParseDeadline(draft.Deadline)))
-        .Where(order => order.Deadline is { } deadline
-            && orderTimes.TryGetValue(order.Id, out var time) && PlanTime(time.End) > deadline)
-        .ToDictionary(order => order.Id, order => order.Deadline.GetValueOrDefault());
-    var violations = Workspace.FindPlanViolations(plan);
-}
+@{ var violations = Workspace.FindPlanViolations(plan); }
 
 <header class="appbar">
     <div class="shell appbar-inner">
@@ -60,7 +52,13 @@
             <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
             <div><span>Просрочено заказов</span><strong>@lateOrders.Count</strong></div>
             <div title="Паузы между первой и последней варкой каждого дня, когда доступны конфорки и ни одна из них не занята">
-                <span>Простой конфорок</span><strong>@ScheduleMetrics.BurnerIdleMinutes(plan) мин</strong>
+                <span>Простой конфорок</span><strong>@(burnerIdlePeriods.Sum(period => period.End - period.Start)) мин</strong>
+            </div>
+            <div title="Доля занятой ёмкости между первой и последней варкой каждого дня">
+                <span>Загрузка конфорок</span><strong>@FormatUtilization(burnerUtilization)</strong>
+            </div>
+            <div title="Доля занятой ёмкости поваров между первой и последней операцией каждого дня, с учётом смен">
+                <span>Загрузка поваров</span><strong>@FormatUtilization(cookUtilization)</strong>
             </div>
             <div>
                 <span>Общее завершение</span>
@@ -76,7 +74,7 @@
             <section aria-label="План и заказы">
                 <FluentCard Class="surface chart-card" Appearance="CardAppearance.Outline">
                     <ScheduleTimeline Plan="plan" StartDate="Workspace.StartDate" Visible="@(tab == PlanTab)"
-                                      SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
+                                      IdlePeriods="burnerIdlePeriods" SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
                     @if (plan.Operations.Count == 0)
                     {
                         <div class="empty">
@@ -97,8 +95,8 @@
                     <header class="card-heading">
                         <h2>Заказы</h2>
                         <div class="actions">
-                            <FluentButton Appearance="ButtonAppearance.Outline" role="button" OnClick="GenerateScenario"
-                                          Disabled="@(!sources.HasOrderGenerator)" Title="Заменить заказы сценарием из модуля и построить план">
+                            <FluentButton Appearance="ButtonAppearance.Outline" role="button" OnClick="GenerateOrders"
+                                          Disabled="@(!sources.HasOrderGenerator)" aria-label="Сгенерировать заказы" Title="Заменить список заказов сценарием из модуля">
                                 <span class="button-icon icon-play" aria-hidden="true"></span>Сгенерировать заказы
                             </FluentButton>
                             <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="AddOrder"><span class="button-icon icon-add" aria-hidden="true"></span>Добавить</FluentButton>
@@ -239,6 +237,11 @@
     private const string NewTab = "new-module";
     private string? tab = PlanTab;
     private ScheduleSnapshot plan = default!;
+    private Dictionary<string, (int Start, int End)> orderTimes = [];
+    private Dictionary<string, DateTime> lateOrders = [];
+    private IReadOnlyList<IdlePeriod> burnerIdlePeriods = [];
+    private double? burnerUtilization;
+    private double? cookUtilization;
     private SourceSnapshot sources = default!;
     private string? selectedId;
     private CancellationTokenSource? alignmentDelay;
@@ -258,6 +261,7 @@
     protected override void OnInitialized()
     {
         plan = Workspace.ReadPlan();
+        RefreshPlanMetrics();
         sources = Workspace.ReadSources();
         SetOrders(Workspace.ReadOrders());
     }
@@ -267,6 +271,7 @@
         orderList = snapshot;
         orderDrafts = snapshot.Orders.OrderBy(order => order.Priority).Select(order => new OrderDraft(order)).ToList();
         orderError = null;
+        RefreshLateOrders();
     }
 
     private void AddOrder()
@@ -331,6 +336,7 @@
         try
         {
             orderList = Workspace.SaveOrders(orderList.Revision, ReadDrafts());
+            RefreshLateOrders();
             orderError = null;
         }
         catch (Exception exception)
@@ -350,6 +356,26 @@
     private static DateTime? ParseDeadline(string value) =>
         DateTime.TryParseExact(value, ["yyyy-MM-ddTHH:mm", "yyyy-MM-ddTHH:mm:ss"], System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.None, out var deadline) ? deadline : null;
+
+    private void RefreshPlanMetrics()
+    {
+        orderTimes = plan.Operations.GroupBy(operation => operation.Order)
+            .ToDictionary(group => group.Key, group => (group.Min(operation => operation.Start), group.Max(operation => operation.End)));
+        (burnerIdlePeriods, burnerUtilization) = ScheduleMetrics.ResourceUsage(plan.Resources, plan.Operations, "burner");
+        cookUtilization = ScheduleMetrics.ResourceUsage(plan.Resources, plan.Operations, "cook").Utilization;
+        RefreshLateOrders();
+    }
+
+    private void RefreshLateOrders()
+    {
+        lateOrders = orderDrafts.Select(draft => (draft.Id, Deadline: ParseDeadline(draft.Deadline)))
+            .Where(order => order.Deadline is { } deadline
+                && orderTimes.TryGetValue(order.Id, out var time) && PlanTime(time.End) > deadline)
+            .ToDictionary(order => order.Id, order => order.Deadline.GetValueOrDefault());
+    }
+
+    private static string FormatUtilization(double? utilization) =>
+        utilization?.ToString("P1", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) ?? "—";
 
     private DateTime PlanTime(int minute) => Workspace.StartDate.ToDateTime(TimeOnly.MinValue).AddMinutes(minute);
 
@@ -374,11 +400,13 @@
         try
         {
             plan = change();
+            RefreshPlanMetrics();
             SelectOperation(clearSelection ? null : selectedId);
         }
         catch (Exception exception)
         {
             plan = Workspace.ReadPlan();
+            RefreshPlanMetrics();
             SelectOperation(selectedId);
             ShowToast(exception.GetBaseException().Message, ToastIntent.Warning);
             return false;
@@ -395,12 +423,18 @@
         SetOrders(result.Orders);
         return result.Plan;
     }, "Новый план сохранён.", true);
-    private void GenerateScenario() => UpdatePlan(() =>
+    private void GenerateOrders()
     {
-        var result = Workspace.GenerateScenario(plan.Revision, orderList.Revision);
-        SetOrders(result.Orders);
-        return result.Plan;
-    }, "Заказы сгенерированы, план построен.", true);
+        try
+        {
+            SetOrders(Workspace.GenerateOrders(orderList.Revision));
+            ShowToast("Заказы сгенерированы.");
+        }
+        catch (Exception exception)
+        {
+            ShowToast(exception.GetBaseException().Message, ToastIntent.Warning);
+        }
+    }
 
     private void Clear() => UpdatePlan(() => Workspace.Clear(plan.Revision), "План очищен.", true);
     private void Align()

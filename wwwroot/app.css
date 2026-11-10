@@ -35,6 +35,7 @@ h1:focus { outline: none; }
 .workbench-aside h2 { margin-block-start: 12px; font-size: 15px; font-weight: 650; }
 .side-notices { display: grid; gap: 8px; margin-top: 12px; }
 .side-notices:has(.no-warnings) { flex: 1; }
+.side-notices:not(:has(.no-warnings)) { max-block-size: min(70dvh, 700px); overflow-y: auto; }
 .no-warnings {
     display: grid;
     place-content: center;
@@ -182,6 +183,16 @@ h1:focus { outline: none; }
         var(--subtle-surface);
     opacity: .8;
     pointer-events: none;
+}
+.timeline .vis-item.vis-background.burner-idle {
+    background: light-dark(#fff0bf, #53401c);
+    border: 0;
+    border-inline: 1px solid light-dark(#d6ad49, #a68139);
+    border-radius: 0;
+    color: light-dark(#65480d, #f5dda3);
+    font-size: 12px;
+    pointer-events: none;
+    overflow: hidden;
 }
 .timeline .vis-item.vis-selected {
     background: var(--order-fill);

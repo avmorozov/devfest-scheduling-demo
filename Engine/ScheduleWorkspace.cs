@@ -179,27 +179,27 @@ public sealed class ScheduleWorkspace
     public ScheduleSnapshot Clear(long revision) =>
         ChangePlan(revision, _ => new(state.OrderRevision, [], []));
 
-    public (ScheduleSnapshot Plan, OrderSnapshot Orders) Generate(
-        long planRevision, long orderRevision, IReadOnlyList<Order> orders) =>
-        GeneratePlan(planRevision, orderRevision, () => orders);
-
-    public (ScheduleSnapshot Plan, OrderSnapshot Orders) GenerateScenario(long planRevision, long orderRevision) =>
-        GeneratePlan(planRevision, orderRevision, () =>
+    public OrderSnapshot GenerateOrders(long orderRevision)
+    {
+        lock (gate)
         {
+            RequireOrderRevision(orderRevision);
             var create = active.CreateOrderGenerator
                 ?? throw new InvalidOperationException("В активном кейсе нет генератора заказов.");
-            return create().Generate(StartDate)
+            var orders = create().Generate(StartDate)
                 ?? throw new InvalidOperationException("Генератор должен вернуть список заказов.");
-        });
+            return SaveOrders(orderRevision, orders);
+        }
+    }
 
-    private (ScheduleSnapshot Plan, OrderSnapshot Orders) GeneratePlan(
-        long planRevision, long orderRevision, Func<IReadOnlyList<Order>> createOrders)
+    public (ScheduleSnapshot Plan, OrderSnapshot Orders) Generate(
+        long planRevision, long orderRevision, IReadOnlyList<Order> orders)
     {
         lock (gate)
         {
             RequirePlanRevision(planRevision);
             RequireOrderRevision(orderRevision);
-            var nextOrders = ValidateOrders(createOrders());
+            var nextOrders = ValidateOrders(orders);
             var nextOrderRevision = state.Orders.SequenceEqual(nextOrders)
                 ? state.OrderRevision
                 : state.OrderRevision + 1;
@@ -310,9 +310,6 @@ public sealed class ScheduleWorkspace
 
     private static Order[] ValidateOrders(IReadOnlyList<Order> orders)
     {
-        if (orders.Count > 50)
-            throw new InvalidOperationException("В песочнице можно создать до 50 заказов.");
-
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var validated = new Order[orders.Count];
         for (var index = 0; index < orders.Count; index++)

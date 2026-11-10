@@ -52,9 +52,9 @@ export function createTimeline(element, server, horizon, startDate, operations) 
                 done(accepted ? { ...item, start: at(start), end: at(end) } : null);
                 state.pending = false;
                 if (state.queued) {
-                    const [plan, selection] = state.queued;
+                    const [plan, selection, idlePeriods] = state.queued;
                     state.queued = null;
-                    renderPlan(element, plan, selection);
+                    renderPlan(element, plan, selection, idlePeriods);
                 }
             }
         }
@@ -75,10 +75,10 @@ export function createTimeline(element, server, horizon, startDate, operations) 
     timelines.set(element, state);
 }
 
-export function renderPlan(element, plan, selectedId) {
+export function renderPlan(element, plan, selectedId, idlePeriods) {
     const state = timelines.get(element);
     if (state.pending) {
-        state.queued = [plan, selectedId];
+        state.queued = [plan, selectedId, idlePeriods];
         return;
     }
 
@@ -86,6 +86,7 @@ export function renderPlan(element, plan, selectedId) {
         const operations = plan.operations;
         const pending = new Set(plan.pendingOperations);
         const orders = [...new Set(operations.map(operation => operation.order))].sort();
+        const orderColors = new Map(orders.map((order, index) => [order, index % 5]));
         const resources = [...plan.resources]
             .sort((first, second) => first.name.localeCompare(second.name, "ru", { numeric: true }));
 
@@ -93,13 +94,15 @@ export function renderPlan(element, plan, selectedId) {
         state.groups.clear();
         state.groups.add(resources.map(resource => ({ id: resource.id, content: resourceLabel(resource, state.at) })));
         state.items.add(resources.flatMap(resource => unavailablePeriods(resource, state.horizon, state.at)));
+        state.items.add(resources.filter(resource => resource.kind === "burner")
+            .flatMap(resource => idleBackground(resource, idlePeriods, state.at)));
         state.items.add(operations.map(operation => ({
             id: operation.id,
             group: operation.resource,
             start: state.at(operation.start),
             end: state.at(operation.start + operation.duration),
             content: operationLabel(operation, state.at),
-            className: `order-${orders.indexOf(operation.order) % 5}${pending.has(operation.id) ? " pending-operation" : ""}`,
+            className: `order-${orderColors.get(operation.order)}${pending.has(operation.id) ? " pending-operation" : ""}`,
             type: "range"
         })));
 
@@ -171,6 +174,29 @@ function drawArrows(state) {
         path.setAttribute("d", paths.join(" "));
         state.arrows.append(path);
     }
+}
+
+function idleBackground(resource, periods, at) {
+    const items = [];
+    for (const gap of periods) {
+        for (const available of resource.periods) {
+            const start = Math.max(gap.start, available.start);
+            const end = Math.min(gap.end, available.end);
+            if (available.capacity === 0 || end <= start)
+                continue;
+            items.push({
+                group: resource.id,
+                start: at(start),
+                end: at(end),
+                type: "background",
+                content: label(`Простой · ${end - start} мин`),
+                className: "burner-idle",
+                selectable: false,
+                editable: false
+            });
+        }
+    }
+    return items;
 }
 
 function unavailablePeriods(resource, horizon, at) {
