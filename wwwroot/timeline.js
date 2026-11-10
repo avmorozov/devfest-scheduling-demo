@@ -4,19 +4,19 @@ const minute = 60_000;
 const at = value => new Date(origin + value * minute);
 const minutes = date => Math.round((date.valueOf() - origin) / minute);
 
-export function createTimeline(element, server) {
+export function createTimeline(element, server, horizon, minutesPerDay) {
     const items = new vis.DataSet();
     const groups = new vis.DataSet();
-    const state = { items, groups, revision: -1, end: 0, pending: false, queued: null };
+    const state = { items, groups, revision: -1, horizon, minutesPerDay, pending: false, queued: null };
     const timeline = new vis.Timeline(element, items, groups, {
         start: at(0),
         end: at(105),
         min: at(0),
-        max: at(1440),
+        max: at(horizon),
         zoomMin: 10 * minute,
-        zoomMax: 1440 * minute,
+        zoomMax: horizon * minute,
         snap: date => at(minutes(date)),
-        format: { minorLabels: date => String(minutes(date)) },
+        format: { minorLabels: date => formatTime(minutes(date), minutesPerDay) },
         showMajorLabels: false,
         showCurrentTime: false,
         stack: true,
@@ -70,8 +70,6 @@ export function renderPlan(element, plan, selectedId) {
     }
 
     if (state.revision !== plan.revision) {
-        const initial = state.revision < 0;
-        const wasEmpty = state.items.length === 0;
         const operations = plan.operations;
         const orders = [...new Set(operations.map(operation => operation.order))].sort();
         const resources = [...plan.resources]
@@ -79,21 +77,19 @@ export function renderPlan(element, plan, selectedId) {
 
         state.items.clear();
         state.groups.clear();
-        state.groups.add(resources.map(resource => ({ id: resource.id, content: resourceLabel(resource) })));
+        state.groups.add(resources.map(resource => ({ id: resource.id, content: resourceLabel(resource, state.minutesPerDay) })));
         state.items.add(operations.map(operation => ({
             id: operation.id,
             group: operation.resource,
             start: at(operation.start),
             end: at(operation.start + operation.duration),
-            content: label(`${operation.order} · ${operation.name}`),
+            content: operationLabel(operation, state.minutesPerDay),
             className: `order-${orders.indexOf(operation.order) % 5}`,
             type: "range"
         })));
 
         state.revision = plan.revision;
-        state.end = Math.max(0, ...operations.map(operation => operation.start + operation.duration));
-        if (initial || (wasEmpty && operations.length > 0))
-            setWindow(element, null);
+        fitPlan(state, operations);
     }
 
     state.timeline.setSelection(selectedId ? [selectedId] : []);
@@ -105,7 +101,25 @@ function label(text) {
     return span;
 }
 
-function resourceLabel(resource) {
+function formatTime(value, minutesPerDay) {
+    const day = Math.floor(value / minutesPerDay) + 1;
+    const withinDay = value % minutesPerDay;
+    const hour = String(Math.floor(withinDay / 60)).padStart(2, "0");
+    const minute = String(withinDay % 60).padStart(2, "0");
+    return `Д${day} ${hour}:${minute}`;
+}
+
+function operationLabel(operation, minutesPerDay) {
+    const order = /^\d+$/.test(operation.order) ? `№${operation.order}` : operation.order;
+    const text = `${order} · ${operation.name}`;
+    const content = label(text);
+    const start = formatTime(operation.start, minutesPerDay);
+    const end = formatTime(operation.start + operation.duration, minutesPerDay);
+    content.title = `${text}\n${start}–${end} · ${operation.duration} мин`;
+    return content;
+}
+
+function resourceLabel(resource, minutesPerDay) {
     const container = document.createElement("span");
     container.className = "resource-label";
     container.append(label(resource.name));
@@ -118,7 +132,7 @@ function resourceLabel(resource) {
         const maximum = Math.max(...capacities);
         summary.textContent = minimum === maximum ? `Ёмкость ${maximum}` : `Ёмкость ${minimum}–${maximum}`;
         container.title = resource.periods
-            .map(period => `${period.start}–${period.end} мин · ёмкость ${period.capacity}`)
+            .map(period => `${formatTime(period.start, minutesPerDay)}–${formatTime(period.end, minutesPerDay)} · ёмкость ${period.capacity}`)
             .join("\n");
     }
 
@@ -126,9 +140,12 @@ function resourceLabel(resource) {
     return container;
 }
 
-export function setWindow(element, length) {
-    const state = timelines.get(element);
-    state.timeline.setWindow(at(0), at(length ?? Math.min(1440, Math.max(45, state.end + 10))));
+function fitPlan(state, operations) {
+    const first = operations.length ? Math.min(...operations.map(operation => operation.start)) : 0;
+    const last = Math.max(0, ...operations.map(operation => operation.start + operation.duration));
+    const start = Math.max(0, first - 10);
+    const end = Math.min(state.horizon, Math.max(start + 45, last + 10));
+    state.timeline.setWindow(at(Math.max(0, Math.min(start, end - 45))), at(end), { animation: false });
 }
 
 export function redraw(element) {

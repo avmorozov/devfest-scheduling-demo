@@ -30,7 +30,7 @@
         {
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./timeline.js");
             self = DotNetObjectReference.Create(this);
-            await module.InvokeVoidAsync("createTimeline", container, self);
+            await module.InvokeVoidAsync("createTimeline", container, self, ScheduleHorizon.Minutes, ScheduleHorizon.MinutesPerDay);
         }
 
         if (drawnRevision != Plan.Revision || drawnSelection != SelectedId)
@@ -45,12 +45,6 @@
             wasVisible = true;
             await module.InvokeVoidAsync("redraw", container);
         }
-    }
-
-    public async Task SetWindow(int? minutes)
-    {
-        if (module is not null)
-            await module.InvokeVoidAsync("setWindow", container, minutes);
     }
 
     [JSInvokable] public Task Select(string? id) => OnSelected.InvokeAsync(id);

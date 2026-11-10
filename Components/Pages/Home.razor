@@ -13,63 +13,44 @@
                 <div class="product-caption">DevFest · Демо планирования</div>
             </div>
         </div>
-        <FluentBadge Appearance="BadgeAppearance.Outline">
-            <span class="local-indicator" aria-hidden="true"></span> SQLite · локально
-        </FluentBadge>
     </div>
 </header>
 
 <main class="shell workbench">
     <FluentTabs @bind-ActiveTabId="tab" Class="workspace-tabs" aria-label="Разделы демо">
-        <FluentTab Id="@PlanTab" Header="Диаграмма Ганта">
+        <FluentTab Id="@PlanTab" Header="Тестовый стенд">
             <section aria-labelledby="plan-title">
-                <div class="page-heading plan-heading">
-                    <div>
-                        <div class="eyebrow">РАБОЧАЯ ОБЛАСТЬ</div>
-                        <h1 id="plan-title">План заказов</h1>
-                        <p>Распределение операций по ресурсам и время готовности заказов.</p>
-                    </div>
-                    <div class="stats" aria-label="Сводка плана">
-                        <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
-                        <div><span>Ресурсы</span><strong>@plan.Resources.Count</strong></div>
-                        <div class="finish-stat"><span>Завершение плана</span><strong>@(plan.Operations.Count == 0 ? "—" : plan.Operations.Max(o => o.End).ToString()) @if (plan.Operations.Count > 0) { <small> мин</small> }</strong></div>
-                    </div>
-                </div>
-
-                <FluentCard Class="surface chart-card" Appearance="CardAppearance.Outline">
-                    <header class="card-heading">
-                        <div>
-                            <h2>Расписание</h2>
-                            <p>По ресурсам · минуты от начала</p>
+                <header class="page-heading">
+                    <div class="plan-heading">
+                        <h1 id="plan-title">Тестовый стенд</h1>
+                        <div class="stats" aria-label="Сводка плана">
+                            <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
+                            <div><span>Ресурсы</span><strong>@plan.Resources.Count</strong></div>
+                            <div><span>Завершение</span><strong>@(plan.Operations.Count == 0 ? "—" : FormatFinish(plan.Operations.Max(o => o.End)))</strong></div>
                         </div>
-                        <div class="actions">
-                            <FluentButton Appearance="ButtonAppearance.Primary" OnClick="Generate">Построить новый план</FluentButton>
-                            <FluentButton Appearance="ButtonAppearance.Outline" OnClick="Align" Disabled="@(plan.Operations.Count == 0)">Выровнять заказы</FluentButton>
-                            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="Clear" Disabled="@(plan.Operations.Count == 0)">Очистить план</FluentButton>
-                        </div>
-                    </header>
-
-                    <div class="chart-toolbar">
-                        <div class="orders" aria-label="Цвета заказов">
-                            @if (Orders.Length > 0)
+                    </div>
+                    <div class="actions plan-actions">
+                        <FluentButton Appearance="ButtonAppearance.Primary" role="button" OnClick="Generate"><span class="button-icon icon-play" aria-hidden="true"></span>Построить новый план</FluentButton>
+                        <FluentButton Appearance="ButtonAppearance.Outline" role="button" OnClick="Align" Disabled="@(plan.Operations.Count == 0)"><span class="button-icon icon-align" aria-hidden="true"></span>Выровнять заказы</FluentButton>
+                        <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="Clear" Disabled="@(plan.Operations.Count == 0)"><span class="button-icon icon-clear" aria-hidden="true"></span>Очистить план</FluentButton>
+                    </div>
+                    @if (planMessage is not null)
+                    {
+                        <div class="plan-status" role="status">
+                            @if (planError)
                             {
-                                <span class="toolbar-label">Заказы</span>
-                                @foreach (var (order, index) in Orders.Select((order, index) => (order, index)))
-                                {
-                                    <span class="order-chip order-@(index % 5)" title="@order"><span aria-hidden="true"></span>@order</span>
-                                }
+                                <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">@planMessage</FluentMessageBar>
+                            }
+                            else
+                            {
+                                <span class="status-dot" aria-hidden="true"></span><span>@planMessage</span>
                             }
                         </div>
-                        <div class="horizons" role="group" aria-label="Горизонт графика">
-                            <span class="toolbar-label">Горизонт</span>
-                            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="() => timeline.SetWindow(45)">45 мин</FluentButton>
-                            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="() => timeline.SetWindow(90)">90 мин</FluentButton>
-                            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="() => timeline.SetWindow(180)">180 мин</FluentButton>
-                            <FluentButton Appearance="ButtonAppearance.Outline" OnClick="() => timeline.SetWindow(null)">Весь план</FluentButton>
-                        </div>
-                    </div>
+                    }
+                </header>
 
-                    <ScheduleTimeline @ref="timeline" Plan="plan" Visible="@(tab == PlanTab)"
+                <FluentCard Class="surface chart-card" Appearance="CardAppearance.Outline">
+                    <ScheduleTimeline Plan="plan" Visible="@(tab == PlanTab)"
                                       SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
                     @if (plan.Operations.Count == 0)
                     {
@@ -79,21 +60,59 @@
                         </div>
                     }
                     <footer class="chart-footer">
-                        <span>Перетащите блок по времени или на другую дорожку. Потяните за край, чтобы изменить длительность.</span>
-                        <span>Выравнивание · стартовая заглушка</span>
+                        <span>Перетащите блок для переноса. Потяните за край для изменения длительности.</span>
                     </footer>
                 </FluentCard>
 
-                <div class="plan-status" role="status">
-                    @if (planError)
+                <FluentCard Class="surface order-card" Appearance="CardAppearance.Outline">
+                    <header class="card-heading">
+                        <div>
+                            <h2>Заказы</h2>
+                            <p>Приоритет 1 — первый в очереди.</p>
+                        </div>
+                        <div class="actions">
+                            <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="AddOrder"><span class="button-icon icon-add" aria-hidden="true"></span>Добавить заказ</FluentButton>
+                            <FluentButton Appearance="ButtonAppearance.Outline" role="button" OnClick="SaveOrders" Disabled="@(!OrdersChanged)"><span class="button-icon icon-save" aria-hidden="true"></span>Сохранить заказы</FluentButton>
+                        </div>
+                    </header>
+                    @if (orderDrafts.Count == 0)
                     {
-                        <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">@planMessage</FluentMessageBar>
+                        <p class="order-empty">Добавьте заказ, чтобы построить план.</p>
                     }
                     else
                     {
-                        <span class="status-dot" aria-hidden="true"></span><span>@planMessage</span>
+                        <div class="order-table-wrap">
+                            <table class="order-table">
+                                <thead><tr><th scope="col">Заказ</th><th scope="col">Порции</th><th scope="col">Приоритет</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
+                                <tbody>
+                                    @foreach (var draft in orderDrafts)
+                                    {
+                                        <tr @key="draft">
+                                            <td><input class="order-input" aria-label="Название заказа" maxlength="40" @bind="draft.Id" @bind:event="oninput" /></td>
+                                            <td><input class="order-input order-number" aria-label="@($"Порции: {draft.Id}")" type="number" min="1" step="1" @bind="draft.Portions" @bind:event="oninput" /></td>
+                                            <td><input class="order-input order-number" aria-label="@($"Приоритет: {draft.Id}")" type="number" min="1" step="1" @bind="draft.Priority" @bind:event="oninput" /></td>
+                                            <td><FluentButton Appearance="ButtonAppearance.Subtle" role="button" aria-label="@($"Удалить заказ {draft.Id}")" OnClick="() => orderDrafts.Remove(draft)"><span class="button-icon icon-delete" aria-hidden="true"></span>Удалить</FluentButton></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     }
-                </div>
+                    @if (orderError is not null)
+                    {
+                        <div class="order-message" role="status">
+                            <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">@orderError</FluentMessageBar>
+                        </div>
+                    }
+                    else if (OrdersChanged)
+                    {
+                        <p class="order-message" role="status">Построение плана сохранит изменения в заказах.</p>
+                    }
+                    else if (orderList.Revision != plan.OrderRevision)
+                    {
+                        <p class="order-message" role="status">Заказы изменились. Постройте план заново.</p>
+                    }
+                </FluentCard>
             </section>
         </FluentTab>
 
@@ -108,7 +127,6 @@
         <FluentTab Id="@NewTab" Header="+ Модуль">
             <section aria-labelledby="new-module-title">
                 <div class="page-heading">
-                    <div class="eyebrow">ОБЩАЯ СБОРКА C#</div>
                     <h1 id="new-module-title">Новый модуль</h1>
                     <p>Добавьте вспомогательный класс для генерации ресурсов, операций и выравнивания.</p>
                 </div>
@@ -117,7 +135,7 @@
                         <label class="module-name-field">Имя файла
                             <input placeholder="Helper.cs" required maxlength="43" @bind="newName" @bind:event="oninput" />
                         </label>
-                        <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" role="button">Добавить модуль</FluentButton>
+                        <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" role="button"><span class="button-icon icon-add" aria-hidden="true"></span>Добавить модуль</FluentButton>
                     </form>
                     @if (newError is not null)
                     {
@@ -137,19 +155,78 @@
     private string? tab = PlanTab;
     private ScheduleSnapshot plan = default!;
     private SourceSnapshot sources = default!;
-    private ScheduleTimeline timeline = default!;
     private string? selectedId;
-    private string planMessage = "Правки сохраняются в локальную базу.";
+    private string? planMessage;
+    private OrderSnapshot orderList = default!;
+    private List<OrderDraft> orderDrafts = [];
+    private string? orderError;
     private bool planError;
     private string newName = "";
     private string? newError;
 
-    private string[] Orders => plan.Operations.Select(o => o.Order).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     protected override void OnInitialized()
     {
         plan = Workspace.ReadPlan();
         sources = Workspace.ReadSources();
+        SetOrders(Workspace.ReadOrders());
+    }
+
+    private bool OrdersChanged => orderDrafts.Count != orderList.Orders.Count ||
+        orderDrafts.Where((draft, index) => !draft.Matches(orderList.Orders[index])).Any();
+
+    private void SetOrders(OrderSnapshot snapshot)
+    {
+        orderList = snapshot;
+        orderDrafts = snapshot.Orders.Select(order => new OrderDraft(order)).ToList();
+        orderError = null;
+    }
+
+    private void AddOrder()
+    {
+        var number = orderDrafts.Count + 1;
+        while (orderDrafts.Any(draft => string.Equals(draft.Id, number.ToString(), StringComparison.OrdinalIgnoreCase)))
+            number++;
+
+        orderDrafts.Add(new(new Order(number.ToString(), 12, orderDrafts.Count + 1)));
+        orderError = null;
+    }
+
+    private Order[] ReadDrafts() => orderDrafts.Select(draft =>
+    {
+        if (!int.TryParse(draft.Portions, out var portions) || !int.TryParse(draft.Priority, out var priority))
+            throw new InvalidOperationException($"У заказа «{draft.Id}» число порций и приоритет должны быть целыми числами.");
+        return new Order(draft.Id, portions, priority);
+    }).ToArray();
+
+    private void SaveOrders()
+    {
+        try
+        {
+            SetOrders(Workspace.SaveOrders(orderList.Revision, ReadDrafts()));
+        }
+        catch (Exception exception)
+        {
+            orderError = exception.GetBaseException().Message;
+        }
+    }
+
+    private sealed class OrderDraft(Order order)
+    {
+        public string Id { get; set; } = order.Id;
+        public string Portions { get; set; } = order.Portions.ToString();
+        public string Priority { get; set; } = order.Priority.ToString();
+
+        public bool Matches(Order saved) =>
+            Id == saved.Id && Portions == saved.Portions.ToString() && Priority == saved.Priority.ToString();
+    }
+
+
+    private static string FormatFinish(int minute)
+    {
+        var day = minute / ScheduleHorizon.MinutesPerDay + 1;
+        var clock = TimeSpan.FromMinutes(minute % ScheduleHorizon.MinutesPerDay);
+        return $"Д{day} · {clock.Hours:00}:{clock.Minutes:00}";
     }
 
     private static string ModuleTab(string name) => $"module-{Path.GetFileNameWithoutExtension(name)}";
@@ -157,6 +234,7 @@
     {
         "AlignOrders.cs" => "Выравнивание",
         "GenerateResources.cs" => "Генерация ресурсов",
+        "BorschtTechnology.cs" => "Технология борща",
         "GenerateOperations.cs" => "Генерация операций",
         _ => name
     };
@@ -184,7 +262,12 @@
         }
     }
 
-    private void Generate() => UpdatePlan(() => Workspace.Generate(plan.Revision), "Новый план сохранён.", true);
+    private void Generate() => UpdatePlan(() =>
+    {
+        var result = Workspace.Generate(plan.Revision, orderList.Revision, ReadDrafts());
+        SetOrders(result.Orders);
+        return result.Plan;
+    }, "Новый план сохранён.", true);
     private void Clear() => UpdatePlan(() => Workspace.Clear(plan.Revision), "План очищен.", true);
     private void Align() => UpdatePlan(() => Workspace.Align(plan.Revision), "Модуль выравнивания выполнен.");
 

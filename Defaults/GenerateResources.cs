@@ -1,15 +1,25 @@
 using System.Collections.Generic;
+using System.Linq;
 using DevFest.Scheduling;
 
 namespace DemoModules;
 
-public static class GenerateResources
+public sealed class GenerateResources : IResourceGenerator
 {
-    public static IReadOnlyList<Resource> Run() =>
-    [
-        new("cook-1", "Повар 1", [new(0, 1440, 1)]),
-        new("cook-2", "Повар 2", [new(0, 1440, 1)]),
-        new("burner-1", "Конфорка 1", [new(0, 90, 2), new(90, 1440, 1)]),
-        new("burner-2", "Конфорка 2", [new(0, 1440, 1)])
-    ];
+    public IReadOnlyList<Resource> Generate()
+    {
+        var shifts = Enumerable.Range(0, ScheduleHorizon.Days)
+            .Select(day =>
+            {
+                var midnight = day * ScheduleHorizon.MinutesPerDay;
+                return new CapacityPeriod(midnight + 9 * 60, midnight + 18 * 60, 2);
+            })
+            .ToArray();
+
+        return
+        [
+            new("cooks", "Повара", shifts),
+            new("burners", "Конфорки", [new(0, ScheduleHorizon.Minutes, 4)])
+        ];
+    }
 }

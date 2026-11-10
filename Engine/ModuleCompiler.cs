@@ -37,42 +37,38 @@ internal static class ModuleCompiler
         var context = new AssemblyLoadContext("DevFest.Modules", isCollectible: true);
         try
         {
-            var assembly = context.LoadFromStream(image);
-            var resources = Bind<Func<IReadOnlyList<Resource>>>(assembly, "GenerateResources");
-            var operations = Bind<Func<IReadOnlyList<Resource>, IReadOnlyList<Operation>>>(
-                assembly, "GenerateOperations");
-            var align = Bind<Func<IReadOnlyList<Operation>, IReadOnlyList<Resource>, IReadOnlyList<Operation>>>(
-                assembly, "AlignOrders");
-            return (new(context, resources, operations, align), diagnostics);
+            var types = context.LoadFromStream(image).GetTypes();
+            return (new(context, Bind<IResourceGenerator>(types), Bind<IOperationGenerator>(types),
+                Bind<IOrderAligner>(types)), diagnostics);
         }
         catch (Exception exception) when (exception is ArgumentException or MissingMethodException
-            or TypeLoadException or AmbiguousMatchException or BadImageFormatException)
+            or TypeLoadException or ReflectionTypeLoadException or BadImageFormatException or InvalidOperationException)
         {
             context.Unload();
             return (null, [.. diagnostics, exception.Message]);
         }
     }
 
-    private static T Bind<T>(Assembly assembly, string typeName) where T : Delegate
+    private static Func<T> Bind<T>(Type[] types) where T : class
     {
-        var name = $"DemoModules.{typeName}";
-        var signature = typeof(T).GetMethod("Invoke")!;
-        var parameters = signature.GetParameters().Select(parameter => parameter.ParameterType).ToArray();
-        var method = assembly.GetType(name)?.GetMethod("Run", BindingFlags.Public | BindingFlags.Static,
-            binder: null, types: parameters, modifiers: null);
+        var contract = typeof(T);
+        var matches = types.Where(type => type.IsClass && type.IsPublic && !type.IsAbstract &&
+            !type.ContainsGenericParameters && contract.IsAssignableFrom(type)).ToArray();
+        if (matches.Length != 1)
+            throw new InvalidOperationException(
+                $"Для {contract.Name} нужен один открытый класс. Найдено: {matches.Length}.");
 
-        if (method is null || method.ReturnType != signature.ReturnType || method.IsGenericMethod)
-            throw new MissingMethodException($"Проверьте сигнатуру {name}.Run в стартовом исходнике.");
-
-        return method.CreateDelegate<T>();
+        var constructor = matches[0].GetConstructor(Type.EmptyTypes)
+            ?? throw new MissingMethodException($"Классу {matches[0].Name} нужен открытый конструктор без параметров.");
+        return () => (T)constructor.Invoke(null);
     }
 }
 
 internal sealed record CompiledModules(
     AssemblyLoadContext Context,
-    Func<IReadOnlyList<Resource>> GenerateResources,
-    Func<IReadOnlyList<Resource>, IReadOnlyList<Operation>> GenerateOperations,
-    Func<IReadOnlyList<Operation>, IReadOnlyList<Resource>, IReadOnlyList<Operation>> Align)
+    Func<IResourceGenerator> CreateResourceGenerator,
+    Func<IOperationGenerator> CreateOperationGenerator,
+    Func<IOrderAligner> CreateAligner)
 {
     public void Unload() => Context.Unload();
 }

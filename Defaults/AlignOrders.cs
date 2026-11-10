@@ -3,12 +3,12 @@ using DevFest.Scheduling;
 
 namespace DemoModules;
 
-public static class AlignOrders
+public sealed class AlignOrders : IOrderAligner
 {
-    public static IReadOnlyList<Operation> Run(
+    public IReadOnlyList<Operation> Align(
         IReadOnlyList<Operation> plan, IReadOnlyList<Resource> resources)
     {
-        // Заглушка для первого среза. Правило выравнивания уточняется.
+        // Правило выравнивания уточняется.
         return plan;
     }
 }
