@@ -51,16 +51,11 @@
         <div class="stats" role="group" aria-label="Сводка плана">
             <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
             <div><span>Просрочено заказов</span><strong>@lateOrders.Count</strong></div>
-            <div title="Сумма свободной ёмкости между первой и последней варкой каждого дня. Две свободные конфорки за десять минут дают двадцать конфорка-минут.">
-                <span>Простой конфорок</span><strong>@burnerIdleCapacityMinutes мин</strong>
-                <span>Все свободны: @burnerFullyIdleMinutes мин</span>
+            <div title="Сумма свободных минут по всем ресурсам в пределах их дневных интервалов работы по плану">
+                <span>Простой ресурсов</span><strong>@idleCapacityMinutes мин</strong>
             </div>
-            <div title="Доля занятой ёмкости между первой и последней варкой каждого дня">
-                <span>Загрузка конфорок</span><strong>@FormatUtilization(burnerUtilization)</strong>
-            </div>
-            <div title="Доля занятой ёмкости поваров между первой и последней операцией каждого дня, с учётом смен">
-                <span>Загрузка поваров</span><strong>@FormatUtilization(cookUtilization)</strong>
-                <span>Простой: @cookIdleCapacityMinutes мин</span>
+            <div title="Доля свободной ёмкости от доступной ёмкости всех ресурсов за эти интервалы">
+                <span>Доля простоя</span><strong>@FormatPercent(idleRate)</strong>
             </div>
             <div>
                 <span>Общее завершение</span>
@@ -76,7 +71,7 @@
             <section aria-label="План и заказы">
                 <FluentCard Class="surface chart-card" Appearance="CardAppearance.Outline">
                     <ScheduleTimeline Plan="plan" StartDate="Workspace.StartDate" Visible="@(tab == PlanTab)"
-                                      BurnerIdlePeriods="burnerIdlePeriods" CookIdlePeriods="cookIdlePeriods" SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
+                                      IdleByResource="idleByResource" SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
                     @if (plan.Operations.Count == 0)
                     {
                         <div class="empty">
@@ -241,13 +236,10 @@
     private ScheduleSnapshot plan = default!;
     private Dictionary<string, (int Start, int End)> orderTimes = [];
     private Dictionary<string, DateTime> lateOrders = [];
-    private IReadOnlyList<IdlePeriod> burnerIdlePeriods = [];
-    private long burnerIdleCapacityMinutes;
-    private int burnerFullyIdleMinutes;
-    private double? burnerUtilization;
-    private IReadOnlyList<IdlePeriod> cookIdlePeriods = [];
-    private long cookIdleCapacityMinutes;
-    private double? cookUtilization;
+    private IReadOnlyDictionary<string, IReadOnlyList<IdlePeriod>> idleByResource =
+        new Dictionary<string, IReadOnlyList<IdlePeriod>>();
+    private long idleCapacityMinutes;
+    private double? idleRate;
     private SourceSnapshot sources = default!;
     private string? selectedId;
     private CancellationTokenSource? alignmentDelay;
@@ -367,15 +359,13 @@
     {
         orderTimes = plan.Operations.GroupBy(operation => operation.Order)
             .ToDictionary(group => group.Key, group => (group.Min(operation => operation.Start), group.Max(operation => operation.End)));
-        var burners = ScheduleMetrics.Measure(plan.Resources, plan.Operations, "burner");
-        burnerIdlePeriods = burners.Periods;
-        burnerIdleCapacityMinutes = burners.IdleCapacityMinutes;
-        burnerFullyIdleMinutes = burners.FullyIdleMinutes;
-        burnerUtilization = burners.Utilization;
-        var cooks = ScheduleMetrics.Measure(plan.Resources, plan.Operations, "cook");
-        cookIdlePeriods = cooks.Periods;
-        cookIdleCapacityMinutes = cooks.IdleCapacityMinutes;
-        cookUtilization = cooks.Utilization;
+        var operationsByResource = plan.Operations.ToLookup(operation => operation.Resource);
+        var usage = plan.Resources.ToDictionary(resource => resource.Id,
+            resource => ScheduleMetrics.Measure(resource, operationsByResource[resource.Id]));
+        idleByResource = usage.ToDictionary(entry => entry.Key, entry => entry.Value.Periods);
+        idleCapacityMinutes = usage.Values.Sum(resource => resource.IdleCapacityMinutes);
+        var totalCapacityMinutes = usage.Values.Sum(resource => resource.TotalCapacityMinutes);
+        idleRate = totalCapacityMinutes > 0 ? (double)idleCapacityMinutes / totalCapacityMinutes : null;
         RefreshLateOrders();
     }
 
@@ -387,8 +377,8 @@
             .ToDictionary(order => order.Id, order => order.Deadline.GetValueOrDefault());
     }
 
-    private static string FormatUtilization(double? utilization) =>
-        utilization?.ToString("P1", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) ?? "—";
+    private static string FormatPercent(double? fraction) =>
+        fraction?.ToString("P1", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) ?? "—";
 
     private DateTime PlanTime(int minute) => Workspace.StartDate.ToDateTime(TimeOnly.MinValue).AddMinutes(minute);
 

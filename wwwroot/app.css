@@ -179,14 +179,14 @@ h1:focus { outline: none; }
 .timeline .vis-item.vis-background.resource-unavailable {
     border: 0;
     border-radius: 0;
-    background: repeating-linear-gradient(135deg, transparent 0 4px, var(--edge) 4px 5px),
-        var(--subtle-surface);
+    background: repeating-linear-gradient(45deg, transparent 0 5px,
+        color-mix(in srgb, var(--muted) 38%, transparent) 5px 6px);
     opacity: .8;
     pointer-events: none;
 }
 .timeline .vis-item.vis-background.resource-idle {
-    --idle-ink: light-dark(#65480d, #f5dda3);
-    --idle-tint: light-dark(#c28a23, #f5c66e);
+    --idle-ink: var(--muted);
+    --idle-tint: var(--muted);
     background: repeating-linear-gradient(135deg, transparent 0 5px,
         color-mix(in srgb, var(--idle-tint) 30%, transparent) 5px 6px);
     border: 0;
@@ -195,10 +195,6 @@ h1:focus { outline: none; }
     font-size: 12px;
     pointer-events: none;
     overflow: hidden;
-}
-.timeline .vis-item.vis-background.cook-idle {
-    --idle-ink: light-dark(#23586d, #aad1df);
-    --idle-tint: light-dark(#477c94, #86b8ce);
 }
 .timeline .vis-item.vis-background.resource-idle-partial {
     background: repeating-linear-gradient(135deg, transparent 0 3px,

@@ -94,8 +94,8 @@ export function renderPlan(element, plan, selectedId, idlePeriods) {
         state.groups.clear();
         state.groups.add(resources.map(resource => ({ id: resource.id, content: resourceLabel(resource, state.at) })));
         state.items.add(resources.flatMap(resource => unavailablePeriods(resource, state.horizon, state.at)));
-        state.items.add(resources.filter(resource => Object.hasOwn(idlePeriods, resource.kind))
-            .flatMap(resource => idleBackground(resource, idlePeriods[resource.kind], state.at)));
+        state.items.add(resources.filter(resource => Object.hasOwn(idlePeriods, resource.id))
+            .flatMap(resource => idleBackground(resource, idlePeriods[resource.id], state.at)));
         state.items.add(operations.map(operation => ({
             id: operation.id,
             group: operation.resource,
@@ -191,7 +191,7 @@ function idleBackground(resource, periods, at) {
                 end: at(end),
                 type: "background",
                 content: label(fullyIdle ? `Простой · ${end - start} мин` : `Свободно ${gap.free} из ${gap.capacity}`),
-                className: `resource-idle ${resource.kind}-idle${fullyIdle ? "" : " resource-idle-partial"}`,
+                className: `resource-idle${fullyIdle ? "" : " resource-idle-partial"}`,
                 style: fullyIdle ? "" : `--idle-density: ${gap.free / gap.capacity}`,
                 selectable: false,
                 editable: false
