@@ -5,5 +5,6 @@ namespace DemoModules;
 
 public sealed class AlignOrders : IOrderAligner
 {
-    public IReadOnlyList<Operation> Align(IReadOnlyList<Operation> plan, IReadOnlyList<Resource> resources) => plan;
+    public IReadOnlyList<Operation> Align(
+        IReadOnlyList<Operation> plan, IReadOnlyList<Resource> resources, IReadOnlyList<ResourceOrderLink> resourceOrder) => plan;
 }

@@ -30,6 +30,7 @@ public sealed class GenerateOperations : IOperationGenerator
             }
         }
 
-        return aligner.Align(plan, resources);
+        var resourceOrder = ResourceOrderLink.FromPlan(plan);
+        return aligner.Align(plan, resources, resourceOrder);
     }
 }

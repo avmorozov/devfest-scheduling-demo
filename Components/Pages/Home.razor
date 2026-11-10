@@ -1,4 +1,5 @@
 @page "/"
+@implements IDisposable
 @using DevFest.Scheduling.Engine
 @inject ScheduleWorkspace Workspace
 @inject IJSRuntime JS
@@ -188,7 +189,9 @@
             @if (plan.PendingOperations.Count > 0)
             {
                 <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">
-                    Есть ручные правки. Выровняйте заказы, чтобы пересчитать план.
+                    @(alignmentDelay is not null
+                        ? "Ручные правки приняты. Пересчитываем план…"
+                        : "Есть ручные правки. Выровняйте заказы, чтобы пересчитать план.")
                 </FluentMessageBar>
             }
             @if (planMessage is not null)
@@ -219,6 +222,7 @@
     private SourceSnapshot sources = default!;
     private string? selectedId;
     private string? planMessage;
+    private CancellationTokenSource? alignmentDelay;
     private OrderSnapshot orderList = default!;
     private List<OrderDraft> orderDrafts = [];
     private string? orderError;
@@ -253,7 +257,8 @@
         while (orderDrafts.Any(draft => string.Equals(draft.Id, number.ToString(), StringComparison.OrdinalIgnoreCase)))
             number++;
 
-        orderDrafts.Add(new(new Order(number.ToString(), 12, orderDrafts.Count + 1, ScheduleWorkspace.DefaultDeadline())));
+        var portions = Random.Shared.Next(4, 101);
+        orderDrafts.Add(new(new Order(number.ToString(), portions, orderDrafts.Count + 1, ScheduleWorkspace.DefaultDeadline())));
         SaveOrders();
     }
 
@@ -345,7 +350,7 @@
     private void SelectOperation(string? id) =>
         selectedId = plan.Operations.Any(operation => operation.Id == id) ? id : null;
 
-    private bool UpdatePlan(Func<ScheduleSnapshot> change, string message, bool clearSelection = false)
+    private bool UpdatePlan(Func<ScheduleSnapshot> change, string? message, bool clearSelection = false)
     {
         try
         {
@@ -362,7 +367,8 @@
         }
 
         planMessage = null;
-        ShowToast(message);
+        if (message is not null)
+            ShowToast(message);
         return true;
     }
 
@@ -373,15 +379,58 @@
         return result.Plan;
     }, "Новый план сохранён.", true);
     private void Clear() => UpdatePlan(() => Workspace.Clear(plan.Revision), "План очищен.", true);
-    private void Align() => UpdatePlan(() => Workspace.Align(plan.Revision), "Модуль выравнивания выполнен.");
+    private void Align()
+    {
+        alignmentDelay?.Cancel();
+        alignmentDelay = null;
+        UpdatePlan(() => Workspace.Align(plan.Revision), "Модуль выравнивания выполнен.");
+    }
 
     private Task<bool> Move(TimelineMove edit)
     {
         var accepted = UpdatePlan(
             () => Workspace.Edit(edit.Revision, edit.Id, edit.Resource, edit.Start, edit.Duration),
-            "Правка принята.");
+            message: null);
+        if (accepted && plan.PendingOperations.Count > 0)
+        {
+            alignmentDelay?.Cancel();
+            alignmentDelay = new CancellationTokenSource();
+            _ = AlignAfterDelay(plan.Revision, alignmentDelay);
+        }
+
         StateHasChanged();
         return Task.FromResult(accepted);
+    }
+
+    private async Task AlignAfterDelay(long revision, CancellationTokenSource delay)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(750), delay.Token);
+            await InvokeAsync(() =>
+            {
+                if (!ReferenceEquals(alignmentDelay, delay) || delay.IsCancellationRequested)
+                    return;
+
+                alignmentDelay = null;
+                if (plan.Revision == revision)
+                    UpdatePlan(() => Workspace.Align(revision), message: null);
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException) when (delay.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            delay.Dispose();
+        }
+    }
+
+    public void Dispose()
+    {
+        alignmentDelay?.Cancel();
+        alignmentDelay = null;
     }
 
     private bool SaveModuleDraft(string name, string source)

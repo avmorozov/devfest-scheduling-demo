@@ -208,7 +208,9 @@ public sealed class ScheduleWorkspace
 
     public ScheduleSnapshot Align(long revision) => ChangePlan(revision, plan =>
     {
-        var aligned = active.CreateAligner().Align(CopyOperations(plan.Operations), CopyResources(plan.Resources));
+        var operations = CopyOperations(plan.Operations);
+        var resourceOrder = ResourceOrderLink.FromPlan(operations);
+        var aligned = active.CreateAligner().Align(operations, CopyResources(plan.Resources), resourceOrder);
         return plan with { Operations = ValidateOperations(aligned, plan.Resources), PendingOperations = null };
     });
 

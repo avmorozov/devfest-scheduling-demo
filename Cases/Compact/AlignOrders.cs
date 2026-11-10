@@ -8,24 +8,37 @@ namespace DemoModules;
 
 public sealed class AlignOrders : IOrderAligner
 {
-    public IReadOnlyList<Operation> Align(IReadOnlyList<Operation> plan, IReadOnlyList<Resource> resources)
+    public IReadOnlyList<Operation> Align(
+        IReadOnlyList<Operation> plan, IReadOnlyList<Resource> resources, IReadOnlyList<ResourceOrderLink> resourceOrder)
     {
         var byId = plan.ToDictionary(operation => operation.Id);
-        var predecessors = new Dictionary<string, IReadOnlyList<string>>();
+        var predecessors = new Dictionary<string, List<(string Id, int Lag)>>();
         foreach (var order in plan.GroupBy(operation => operation.Order))
         {
             Operation? previous = null;
             foreach (var operation in order.OrderBy(operation => operation.Step))
             {
-                predecessors.Add(operation.Id, operation.Predecessors ?? (previous is null ? [] : [previous.Id]));
+                IReadOnlyList<string> dependencies = operation.Predecessors ?? (previous is null ? [] : [previous.Id]);
+                var links = new List<(string Id, int Lag)>();
+                foreach (var id in dependencies)
+                {
+                    if (!byId.TryGetValue(id, out var prerequisite))
+                        throw new InvalidOperationException($"У операции «{operation.Name}» неизвестный предшественник.");
+                    links.Add((id, prerequisite.Duration));
+                }
+                predecessors.Add(operation.Id, links);
                 previous = operation;
             }
         }
 
+        // Чтобы выравнивать без очереди на ресурсах, закомментируйте следующие две строки.
+        foreach (var link in resourceOrder)
+            predecessors[link.NextId].Add((link.PreviousId, link.StartLag));
+
         var successors = plan.ToDictionary(operation => operation.Id, _ => new List<string>());
         foreach (var (id, dependencies) in predecessors)
         {
-            foreach (var predecessor in dependencies)
+            foreach (var (predecessor, _) in dependencies)
             {
                 if (!successors.TryGetValue(predecessor, out var dependents))
                     throw new InvalidOperationException($"У операции «{byId[id].Name}» неизвестный предшественник.");
@@ -44,7 +57,7 @@ public sealed class AlignOrders : IOrderAligner
         var parking = new ResourceParking(resources);
         while (ready.TryDequeue(out var operation, out _))
         {
-            var earliest = predecessors[operation.Id].Select(id => parked[id].End).DefaultIfEmpty().Max();
+            var earliest = predecessors[operation.Id].Select(link => parked[link.Id].Start + link.Lag).DefaultIfEmpty().Max();
             var (_, start) = parking.Park([operation.Resource], earliest, operation.Duration, operation.Name);
             parked.Add(operation.Id, operation with { Start = start });
 
@@ -56,7 +69,7 @@ public sealed class AlignOrders : IOrderAligner
         }
 
         if (parked.Count != plan.Count)
-            throw new InvalidOperationException("Не удалось выровнять план. Проверьте циклические зависимости.");
+            throw new InvalidOperationException("Не удалось выровнять план. Очередь на ресурсе противоречит зависимостям операций.");
 
         return plan.Select(operation => parked[operation.Id]).ToArray();
     }
