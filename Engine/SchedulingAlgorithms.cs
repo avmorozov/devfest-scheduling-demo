@@ -1,5 +1,10 @@
 namespace DevFest.Scheduling;
 
+public interface IOrderGenerator
+{
+    IReadOnlyList<Order> Generate(DateOnly startDate);
+}
+
 public interface IResourceGenerator
 {
     IReadOnlyList<Resource> Generate();

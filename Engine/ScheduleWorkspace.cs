@@ -7,7 +7,7 @@ namespace DevFest.Scheduling.Engine;
 
 public sealed record ScheduleSnapshot(long Revision, long OrderRevision, IReadOnlyList<Resource> Resources, IReadOnlyList<Operation> Operations, IReadOnlyList<string> PendingOperations);
 public sealed record OrderSnapshot(long Revision, IReadOnlyList<Order> Orders);
-public sealed record SourceSnapshot(long Revision, IReadOnlyDictionary<string, string> Modules, bool HasDrafts);
+public sealed record SourceSnapshot(long Revision, IReadOnlyDictionary<string, string> Modules, bool HasDrafts, bool HasOrderGenerator);
 public sealed record SourceSaveResult(SourceSnapshot? Snapshot, string[] Diagnostics)
 {
     public bool Saved => Snapshot is not null;
@@ -180,13 +180,26 @@ public sealed class ScheduleWorkspace
         ChangePlan(revision, _ => new(state.OrderRevision, [], []));
 
     public (ScheduleSnapshot Plan, OrderSnapshot Orders) Generate(
-        long planRevision, long orderRevision, IReadOnlyList<Order> orders)
+        long planRevision, long orderRevision, IReadOnlyList<Order> orders) =>
+        GeneratePlan(planRevision, orderRevision, () => orders);
+
+    public (ScheduleSnapshot Plan, OrderSnapshot Orders) GenerateScenario(long planRevision, long orderRevision) =>
+        GeneratePlan(planRevision, orderRevision, () =>
+        {
+            var create = active.CreateOrderGenerator
+                ?? throw new InvalidOperationException("В активном кейсе нет генератора заказов.");
+            return create().Generate(StartDate)
+                ?? throw new InvalidOperationException("Генератор должен вернуть список заказов.");
+        });
+
+    private (ScheduleSnapshot Plan, OrderSnapshot Orders) GeneratePlan(
+        long planRevision, long orderRevision, Func<IReadOnlyList<Order>> createOrders)
     {
         lock (gate)
         {
             RequirePlanRevision(planRevision);
             RequireOrderRevision(orderRevision);
-            var nextOrders = ValidateOrders(orders);
+            var nextOrders = ValidateOrders(createOrders());
             var nextOrderRevision = state.Orders.SequenceEqual(nextOrders)
                 ? state.OrderRevision
                 : state.OrderRevision + 1;
@@ -279,7 +292,7 @@ public sealed class ScheduleWorkspace
     private OrderSnapshot OrderView() => new(state.OrderRevision, state.Orders.ToArray());
 
     private SourceSnapshot SourceView() =>
-        new(state.SourceRevision, new Dictionary<string, string>(state.Drafts ?? state.Sources), state.Drafts is not null);
+        new(state.SourceRevision, new Dictionary<string, string>(state.Drafts ?? state.Sources), state.Drafts is not null, active.CreateOrderGenerator is not null);
 
     private ScheduleSnapshot Snapshot() =>
         new(state.PlanRevision, state.Plan.OrderRevision, CopyResources(state.Plan.Resources),
@@ -347,36 +360,22 @@ public sealed class ScheduleWorkspace
         return resources.ToArray();
     }
 
-    internal static string? FindPlanViolation(ScheduleSnapshot plan)
+    internal string[] FindPlanViolations(ScheduleSnapshot plan)
     {
         if (plan.PendingOperations.Count == 0)
-            return null;
+            return [];
 
-        try
-        {
-            ValidateOperations(plan.Operations, plan.Resources);
-            return null;
-        }
-        catch (InvalidOperationException exception)
-        {
-            return exception.Message;
-        }
+        var pending = plan.PendingOperations.ToHashSet();
+        var operations = plan.Operations.OrderBy(operation => pending.Contains(operation.Id));
+        return ScheduleViolations(operations, plan.Resources).ToArray();
     }
 
-    private static Operation[] ValidateOperations(IReadOnlyList<Operation>? candidate, IReadOnlyList<Resource> resources)
+    private Operation[] ValidateOperations(IReadOnlyList<Operation>? candidate, IReadOnlyList<Resource> resources)
     {
         if (candidate is null)
             throw new InvalidOperationException("Модуль должен вернуть список операций.");
 
-        var capacityByResource = new Dictionary<string, (string Name, int[] Capacity)>();
-        foreach (var resource in resources)
-        {
-            var capacity = new int[ScheduleHorizon.Minutes];
-            foreach (var period in resource.Periods)
-                Array.Fill(capacity, period.Capacity, period.Start, period.End - period.Start);
-            capacityByResource.Add(resource.Id, (resource.Name, capacity));
-        }
-
+        var resourcesById = resources.ToDictionary(resource => resource.Id);
         var plan = candidate.ToArray();
         var ids = new HashSet<string>();
         foreach (var item in plan)
@@ -386,15 +385,41 @@ public sealed class ScheduleWorkspace
                 throw new InvalidOperationException("У операции должны быть ID, заказ, шаг, название и ресурс.");
             if (!ids.Add(item.Id))
                 throw new InvalidOperationException("Идентификаторы операций должны быть уникальными.");
-            if (!capacityByResource.TryGetValue(item.Resource, out var resource))
+            if (!resourcesById.TryGetValue(item.Resource, out var resource))
                 throw new InvalidOperationException($"Ресурс «{item.Resource}» для операции «{item.Name}» не найден.");
             ValidatePlacement(item, resource.Name);
+        }
 
+        if (ScheduleViolations(plan, resources).FirstOrDefault() is { } violation)
+            throw new InvalidOperationException(violation);
+        return CopyOperations(plan);
+    }
+
+    private IEnumerable<string> ScheduleViolations(IEnumerable<Operation> plan, IReadOnlyList<Resource> resources)
+    {
+        var capacityByResource = new Dictionary<string, (string Name, int[] Capacity)>();
+        foreach (var resource in resources)
+        {
+            var capacity = new int[ScheduleHorizon.Minutes];
+            foreach (var period in resource.Periods)
+                Array.Fill(capacity, period.Capacity, period.Start, period.End - period.Start);
+            capacityByResource.Add(resource.Id, (resource.Name, capacity));
+        }
+
+        foreach (var item in plan)
+        {
+            var resource = capacityByResource[item.Resource];
+            int? firstOverload = null;
             for (var minute = item.Start; minute < item.End; minute++)
             {
-                if (resource.Capacity[minute] == 0)
-                    throw new InvalidOperationException($"Ресурсу «{resource.Name}» не хватает ёмкости на минуте {minute}.");
-                resource.Capacity[minute]--;
+                if (resource.Capacity[minute]-- <= 0)
+                    firstOverload ??= minute;
+            }
+
+            if (firstOverload is { } start)
+            {
+                var time = StartDate.ToDateTime(TimeOnly.MinValue).AddMinutes(start);
+                yield return $"Заказ №{item.Order}, «{item.Name}» (шаг {item.Step}): не хватает ёмкости ресурса «{resource.Name}» с {time:dd.MM HH:mm}.";
             }
         }
 
@@ -405,23 +430,24 @@ public sealed class ScheduleWorkspace
             foreach (var item in order.OrderBy(item => item.Step))
             {
                 if (previous?.Step == item.Step)
-                    throw new InvalidOperationException($"Шаги заказа «{order.Key}» должны иметь разные номера.");
+                    yield return $"Заказ №{order.Key}: несколько операций с номером шага {item.Step}.";
 
                 IReadOnlyList<string> predecessors = item.Predecessors ?? (previous is null ? [] : [previous.Id]);
-                foreach (var id in predecessors)
+                foreach (var id in predecessors.Distinct())
                 {
                     if (string.IsNullOrEmpty(id) || !operations.TryGetValue(id, out var prerequisite))
-                        throw new InvalidOperationException($"У операции «{item.Name}» неизвестный предшественник.");
-                    if (prerequisite.End > item.Start)
-                        throw new InvalidOperationException(
-                            $"Операция «{item.Name}» заказа «{order.Key}» должна ждать завершения «{prerequisite.Name}».");
+                    {
+                        yield return $"Заказ №{item.Order}, «{item.Name}» (шаг {item.Step}): неизвестный предшественник.";
+                    }
+                    else if (prerequisite.End > item.Start)
+                    {
+                        yield return $"Заказ №{item.Order}, «{item.Name}» (шаг {item.Step}): начинается до завершения «{prerequisite.Name}» (шаг {prerequisite.Step}).";
+                    }
                 }
 
                 previous = item;
             }
         }
-
-        return CopyOperations(plan);
     }
 
     private static void ValidatePlacement(Operation operation, string resourceName)
@@ -464,7 +490,7 @@ public sealed class ScheduleWorkspace
     private static Dictionary<string, string> LoadDefaults()
     {
         var assembly = Assembly.GetExecutingAssembly();
-        return new[] { "GenerateResources.cs", "GenerateOperations.cs", "AlignOrders.cs", "BorschtTechnology.cs", "ResourceParking.cs" }.ToDictionary(name => name, name =>
+        return new[] { "GenerateOrders.cs", "GenerateResources.cs", "GenerateOperations.cs", "AlignOrders.cs", "BorschtTechnology.cs", "ResourceParking.cs" }.ToDictionary(name => name, name =>
         {
             using var stream = assembly.GetManifestResourceStream($"Defaults.{name}")!;
             using var reader = new StreamReader(stream);

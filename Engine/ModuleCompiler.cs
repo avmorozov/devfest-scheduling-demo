@@ -39,7 +39,7 @@ internal static class ModuleCompiler
         {
             var types = context.LoadFromStream(image).GetTypes();
             return (new(context, Bind<IResourceGenerator>(types), Bind<IOperationGenerator>(types),
-                Bind<IOrderAligner>(types)), diagnostics);
+                Bind<IOrderAligner>(types), BindOptional<IOrderGenerator>(types)), diagnostics);
         }
         catch (Exception exception) when (exception is ArgumentException or MissingMethodException
             or TypeLoadException or ReflectionTypeLoadException or BadImageFormatException or InvalidOperationException)
@@ -49,12 +49,18 @@ internal static class ModuleCompiler
         }
     }
 
-    private static Func<T> Bind<T>(Type[] types) where T : class
+    private static Func<T> Bind<T>(Type[] types) where T : class =>
+        BindOptional<T>(types) ?? throw new InvalidOperationException(
+            $"Для {typeof(T).Name} нужен один открытый класс. Найдено: 0.");
+
+    private static Func<T>? BindOptional<T>(Type[] types) where T : class
     {
         var contract = typeof(T);
         var matches = types.Where(type => type.IsClass && type.IsPublic && !type.IsAbstract &&
             !type.ContainsGenericParameters && contract.IsAssignableFrom(type)).ToArray();
-        if (matches.Length != 1)
+        if (matches.Length == 0)
+            return null;
+        if (matches.Length > 1)
             throw new InvalidOperationException(
                 $"Для {contract.Name} нужен один открытый класс. Найдено: {matches.Length}.");
 
@@ -68,7 +74,8 @@ internal sealed record CompiledModules(
     AssemblyLoadContext Context,
     Func<IResourceGenerator> CreateResourceGenerator,
     Func<IOperationGenerator> CreateOperationGenerator,
-    Func<IOrderAligner> CreateAligner)
+    Func<IOrderAligner> CreateAligner,
+    Func<IOrderGenerator>? CreateOrderGenerator)
 {
     public void Unload() => Context.Unload();
 }

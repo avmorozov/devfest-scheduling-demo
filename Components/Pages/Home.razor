@@ -10,10 +10,11 @@
 @{
     var orderTimes = plan.Operations.GroupBy(operation => operation.Order)
         .ToDictionary(group => group.Key, group => (Start: group.Min(operation => operation.Start), End: group.Max(operation => operation.End)));
-    var lateOrders = orderDrafts.Where(draft => orderTimes.TryGetValue(draft.Id, out var time)
-        && ParseDeadline(draft.Deadline) is { } deadline && PlanTime(time.End) > deadline)
-        .Select(draft => draft.Id).ToHashSet();
-    var violation = ScheduleWorkspace.FindPlanViolation(plan);
+    var lateOrders = orderDrafts.Select(draft => (draft.Id, Deadline: ParseDeadline(draft.Deadline)))
+        .Where(order => order.Deadline is { } deadline
+            && orderTimes.TryGetValue(order.Id, out var time) && PlanTime(time.End) > deadline)
+        .ToDictionary(order => order.Id, order => order.Deadline.GetValueOrDefault());
+    var violations = Workspace.FindPlanViolations(plan);
 }
 
 <header class="appbar">
@@ -95,7 +96,13 @@
                 <FluentCard Class="surface order-card" Appearance="CardAppearance.Outline">
                     <header class="card-heading">
                         <h2>Заказы</h2>
-                        <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="AddOrder"><span class="button-icon icon-add" aria-hidden="true"></span>Добавить</FluentButton>
+                        <div class="actions">
+                            <FluentButton Appearance="ButtonAppearance.Outline" role="button" OnClick="GenerateScenario"
+                                          Disabled="@(!sources.HasOrderGenerator)" Title="Заменить заказы сценарием из модуля и построить план">
+                                <span class="button-icon icon-play" aria-hidden="true"></span>Сгенерировать заказы
+                            </FluentButton>
+                            <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="AddOrder"><span class="button-icon icon-add" aria-hidden="true"></span>Добавить</FluentButton>
+                        </div>
                     </header>
                     @if (orderDrafts.Count == 0)
                     {
@@ -120,7 +127,7 @@
                                     @foreach (var draft in orderDrafts)
                                     {
                                         var hasTime = orderTimes.TryGetValue(draft.Id, out var time);
-                                        var late = lateOrders.Contains(draft.Id);
+                                        var late = lateOrders.ContainsKey(draft.Id);
                                         <tr @key="draft" class="@($"{(draggedOrder == draft ? "dragging" : "")} {(late ? "late-order" : "")}")"
                                             @ondragover:preventDefault @ondrop="() => DropOrder(draft)">
                                             <td>
@@ -202,7 +209,7 @@
     <aside class="workbench-aside" aria-labelledby="warnings-title">
         <h2 id="warnings-title">Предупреждения</h2>
         <div class="side-notices" aria-live="polite">
-            @if (violation is null && lateOrders.Count == 0)
+            @if (violations.Length == 0 && lateOrders.Count == 0)
             {
                 <div class="no-warnings">
                     <span class="no-warnings-icon" aria-hidden="true">
@@ -213,14 +220,14 @@
                     <strong>Нарушений нет</strong>
                 </div>
             }
-            @if (violation is not null)
+            @foreach (var violation in violations)
             {
                 <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">@violation</FluentMessageBar>
             }
-            @if (lateOrders.Count > 0)
+            @foreach (var (id, deadline) in lateOrders)
             {
                 <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">
-                    Завершение позже дедлайна. Заказов с нарушением: @lateOrders.Count.
+                    Заказ №@(id): дедлайн @deadline.ToString("dd.MM HH:mm"), завершение @FormatPlanTime(orderTimes[id].End).
                 </FluentMessageBar>
             }
         </div>
@@ -353,6 +360,7 @@
     private static string TabTitle(string name) => name switch
     {
         "AlignOrders.cs" => "Выравнивание",
+        "GenerateOrders.cs" => "Генерация заказов",
         "GenerateResources.cs" => "Генерация ресурсов",
         "GenerateOperations.cs" => "Генерация операций",
         _ => name
@@ -387,6 +395,13 @@
         SetOrders(result.Orders);
         return result.Plan;
     }, "Новый план сохранён.", true);
+    private void GenerateScenario() => UpdatePlan(() =>
+    {
+        var result = Workspace.GenerateScenario(plan.Revision, orderList.Revision);
+        SetOrders(result.Orders);
+        return result.Plan;
+    }, "Заказы сгенерированы, план построен.", true);
+
     private void Clear() => UpdatePlan(() => Workspace.Clear(plan.Revision), "План очищен.", true);
     private void Align()
     {
