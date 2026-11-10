@@ -8,7 +8,7 @@ public interface IResourceGenerator
 public interface IOperationGenerator
 {
     IReadOnlyList<Operation> Generate(
-        IReadOnlyList<Order> orders, IReadOnlyList<Resource> resources, IOrderAligner aligner);
+        IReadOnlyList<Order> orders, IReadOnlyList<Resource> resources);
 }
 
 public interface IOrderAligner

@@ -7,7 +7,7 @@ namespace DemoModules;
 public sealed class GenerateOperations : IOperationGenerator
 {
     public IReadOnlyList<Operation> Generate(
-        IReadOnlyList<Order> orders, IReadOnlyList<Resource> resources, IOrderAligner aligner)
+        IReadOnlyList<Order> orders, IReadOnlyList<Resource> resources)
     {
         var parking = new ResourceParking(resources);
         var plan = new List<Operation>();
@@ -30,7 +30,6 @@ public sealed class GenerateOperations : IOperationGenerator
             }
         }
 
-        var resourceOrder = ResourceOrderLink.FromPlan(plan);
-        return aligner.Align(plan, resources, resourceOrder);
+        return plan;
     }
 }

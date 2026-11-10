@@ -202,12 +202,10 @@ public sealed class ScheduleWorkspace
         }
     }
 
-    public ScheduleSnapshot Align(long revision) => ChangePlan(revision, plan =>
+    public ScheduleSnapshot Align(long revision) => ChangePlan(revision, plan => plan with
     {
-        var operations = CopyOperations(plan.Operations);
-        var resourceOrder = ResourceOrderLink.FromPlan(operations);
-        var aligned = active.CreateAligner().Align(operations, CopyResources(plan.Resources), resourceOrder);
-        return plan with { Operations = ValidateOperations(aligned, plan.Resources), PendingOperations = null };
+        Operations = AlignOperations(CopyOperations(plan.Operations), plan.Resources),
+        PendingOperations = null
     });
 
     public ScheduleSnapshot Edit(long revision, string id, string resource, int start, int duration) =>
@@ -240,9 +238,18 @@ public sealed class ScheduleWorkspace
     private PlanData BuildPlan(Order[] orders, long orderRevision)
     {
         var resources = ValidateResources(active.CreateResourceGenerator().Generate());
-        var operations = active.CreateOperationGenerator().Generate(
-            orders.ToArray(), CopyResources(resources), active.CreateAligner());
-        return new(orderRevision, resources, ValidateOperations(operations, resources));
+        var operations = active.CreateOperationGenerator().Generate(orders.ToArray(), CopyResources(resources));
+        return new(orderRevision, resources, AlignOperations(operations, resources));
+    }
+
+    private Operation[] AlignOperations(IReadOnlyList<Operation>? operations, IReadOnlyList<Resource> resources)
+    {
+        if (operations is null || operations.Any(operation => operation is null))
+            throw new InvalidOperationException("Генератор должен вернуть список операций без пустых элементов.");
+
+        var resourceOrder = ResourceOrderLink.FromPlan(operations);
+        var aligned = active.CreateAligner().Align(operations, CopyResources(resources), resourceOrder);
+        return ValidateOperations(aligned, resources);
     }
 
     private ScheduleSnapshot ChangePlan(long revision, Func<PlanData, PlanData> change)
