@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect width="48" height="48" rx="10" fill="#142641"/>
-  <rect x="8" y="11" width="20" height="6" rx="2" fill="#bce3d3"/>
-  <rect x="16" y="21" width="23" height="6" rx="2" fill="#ffdda8"/>
-  <rect x="11" y="31" width="15" height="6" rx="2" fill="#cddffe"/>
+  <defs>
+    <linearGradient id="blue" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#1477d4"/>
+      <stop offset="1" stop-color="#09458c"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#blue)"/>
+  <path d="M9 15h16m-8 9h21M12 33h15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
 </svg>

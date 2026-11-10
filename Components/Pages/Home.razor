@@ -4,153 +4,147 @@
 
 <PageTitle>Кухня расписаний · DevFest</PageTitle>
 
-<header class="masthead">
-    <div class="shell headline">
-        <div>
-            <div class="eyebrow">DEVFEST / ЛОКАЛЬНОЕ ДЕМО</div>
-            <h1>Кухня расписаний</h1>
-            <p>Операции на ресурсах и время до готовности последнего заказа.</p>
+<header class="appbar">
+    <div class="shell appbar-inner">
+        <div class="identity">
+            <img src="@Assets["favicon.svg"]" width="36" height="36" alt="" />
+            <div>
+                <div class="product-name">Кухня расписаний</div>
+                <div class="product-caption">DevFest · Демо планирования</div>
+            </div>
         </div>
-        <span class="badge"><span></span> Локальная SQLite</span>
+        <FluentBadge Appearance="BadgeAppearance.Outline">
+            <span class="local-indicator" aria-hidden="true"></span> SQLite · локально
+        </FluentBadge>
     </div>
 </header>
 
-<main class="shell">
-    <nav class="tabs" aria-label="Разделы демо">
-        <button type="button" class="@TabClass(null)" aria-pressed="@(tab is null)" @onclick="() => tab = null">
-            Диаграмма Ганта
-        </button>
-        @foreach (var name in sources.Modules.Keys)
-        {
-            <button type="button" class="@TabClass(name)" aria-pressed="@(tab == name)" @onclick="() => tab = name">
-                @TabTitle(name)
-            </button>
-        }
-        <button type="button" class="@TabClass(NewTab)" aria-pressed="@(tab == NewTab)" @onclick="() => tab = NewTab">
-            + Модуль
-        </button>
-    </nav>
-
-    <section hidden="@(tab is not null)" aria-label="План">
-        <div class="overview">
-            <div>
-                <div class="eyebrow">01 / ПРОИЗВОДСТВО</div>
-                <h2>План заказов</h2>
-            </div>
-            <div class="stats">
-                <div><strong>@plan.Operations.Count</strong><span>Операции</span></div>
-                <div><strong>@Resources.Length</strong><span>Ресурсы</span></div>
-                <div><strong>@(plan.Operations.Count == 0 ? "—" : $"{plan.Operations.Max(o => o.End)} мин")</strong><span>Финиш</span></div>
-            </div>
-        </div>
-        <div class="card">
-            <div class="toolbar">
-                <div class="actions">
-                    <button type="button" class="primary" @onclick="Generate">Построить новый план</button>
-                    <button type="button" @onclick="Align" disabled="@(plan.Operations.Count == 0)">Выровнять заказы</button>
-                    <button type="button" @onclick="Clear" disabled="@(plan.Operations.Count == 0)">Очистить план</button>
+<main class="shell workbench">
+    <FluentTabs @bind-ActiveTabId="tab" Class="workspace-tabs" aria-label="Разделы демо">
+        <FluentTab Id="@PlanTab" Header="Диаграмма Ганта">
+            <section aria-labelledby="plan-title">
+                <div class="page-heading plan-heading">
+                    <div>
+                        <div class="eyebrow">РАБОЧАЯ ОБЛАСТЬ</div>
+                        <h1 id="plan-title">План заказов</h1>
+                        <p>Распределение операций по ресурсам и время готовности заказов.</p>
+                    </div>
+                    <div class="stats" aria-label="Сводка плана">
+                        <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
+                        <div><span>Ресурсы</span><strong>@plan.Resources.Count</strong></div>
+                        <div class="finish-stat"><span>Завершение плана</span><strong>@(plan.Operations.Count == 0 ? "—" : plan.Operations.Max(o => o.End).ToString()) @if (plan.Operations.Count > 0) { <small> мин</small> }</strong></div>
+                    </div>
                 </div>
-                <div class="horizons" aria-label="Горизонт графика">
-                    <span>Горизонт</span>
-                    <button type="button" @onclick="() => timeline.SetWindow(45)">45 мин</button>
-                    <button type="button" @onclick="() => timeline.SetWindow(90)">90 мин</button>
-                    <button type="button" @onclick="() => timeline.SetWindow(180)">180 мин</button>
-                    <button type="button" @onclick="() => timeline.SetWindow(null)">Весь план</button>
-                </div>
-            </div>
-            <div class="chart-caption">
-                <span>РЕСУРСЫ / МИНУТЫ ОТ НАЧАЛА</span>
-                <span>Прокрутка — масштаб · фон — прокрутка времени</span>
-            </div>
-            <ScheduleTimeline @ref="timeline" Plan="plan" Visible="@(tab is null)"
-                              SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
-            @if (plan.Operations.Count == 0)
-            {
-                <p class="empty">План пуст. Нажмите «Построить новый план», чтобы добавить операции.</p>
-            }
-            <div class="chart-footer">
-                <span>Перетащите выбранный блок или потяните за край, чтобы изменить длительность.</span>
-                <span>Стартовый модуль выравнивания — заглушка.</span>
-            </div>
-        </div>
 
-        <div class="card inspector">
-            <div>
-                <div class="eyebrow">ПРАВКА</div>
-                <h3>Операция</h3>
-            </div>
-            <form class="edit-form" @onsubmit="SaveOperation" @onsubmit:preventDefault>
-                <label>Выбор
-                    <select value="@(selectedId ?? "")" @onchange="e => SelectOperation(e.Value?.ToString())"
-                            disabled="@(plan.Operations.Count == 0)">
-                        <option value="">Выберите операцию</option>
-                        @foreach (var operation in plan.Operations.OrderBy(o => o.Order).ThenBy(o => o.Step))
-                        {
-                            <option value="@operation.Id">@operation.Order · @operation.Name</option>
-                        }
-                    </select>
-                </label>
-                @if (selectedId is not null)
-                {
-                    <label>Ресурс
-                        <select @bind="resource">
-                            @foreach (var name in Resources)
+                <FluentCard Class="surface chart-card" Appearance="CardAppearance.Outline">
+                    <header class="card-heading">
+                        <div>
+                            <h2>Расписание</h2>
+                            <p>По ресурсам · минуты от начала</p>
+                        </div>
+                        <div class="actions">
+                            <FluentButton Appearance="ButtonAppearance.Primary" OnClick="Generate">Построить новый план</FluentButton>
+                            <FluentButton Appearance="ButtonAppearance.Outline" OnClick="Align" Disabled="@(plan.Operations.Count == 0)">Выровнять заказы</FluentButton>
+                            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="Clear" Disabled="@(plan.Operations.Count == 0)">Очистить план</FluentButton>
+                        </div>
+                    </header>
+
+                    <div class="chart-toolbar">
+                        <div class="orders" aria-label="Цвета заказов">
+                            @if (Orders.Length > 0)
                             {
-                                <option value="@name">@name</option>
+                                <span class="toolbar-label">Заказы</span>
+                                @foreach (var (order, index) in Orders.Select((order, index) => (order, index)))
+                                {
+                                    <span class="order-chip order-@(index % 5)" title="@order"><span aria-hidden="true"></span>@order</span>
+                                }
                             }
-                        </select>
-                    </label>
-                    <label>Старт, мин
-                        <input type="number" min="0" max="1439" required @bind="start" />
-                    </label>
-                    <label>Длительность, мин
-                        <input type="number" min="1" max="1440" required @bind="duration" />
-                    </label>
-                    <button type="submit">Сохранить операцию</button>
-                }
-            </form>
-        </div>
-        <p class="notice @(planError ? "error" : "")" role="status">@planMessage</p>
-    </section>
+                        </div>
+                        <div class="horizons" role="group" aria-label="Горизонт графика">
+                            <span class="toolbar-label">Горизонт</span>
+                            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="() => timeline.SetWindow(45)">45 мин</FluentButton>
+                            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="() => timeline.SetWindow(90)">90 мин</FluentButton>
+                            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="() => timeline.SetWindow(180)">180 мин</FluentButton>
+                            <FluentButton Appearance="ButtonAppearance.Outline" OnClick="() => timeline.SetWindow(null)">Весь план</FluentButton>
+                        </div>
+                    </div>
 
-    @foreach (var (name, source) in sources.Modules)
-    {
-        <ModuleEditor @key="name" Name="@name" Title="@TabTitle(name)" Source="@source"
-                      Visible="@(tab == name)" OnSave="SaveModule" />
-    }
+                    <ScheduleTimeline @ref="timeline" Plan="plan" Visible="@(tab == PlanTab)"
+                                      SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
+                    @if (plan.Operations.Count == 0)
+                    {
+                        <div class="empty">
+                            <strong>План пуст.</strong>
+                            <p>Постройте новый план, чтобы увидеть операции на диаграмме.</p>
+                        </div>
+                    }
+                    <footer class="chart-footer">
+                        <span>Перетащите блок по времени или на другую дорожку. Потяните за край, чтобы изменить длительность.</span>
+                        <span>Выравнивание · стартовая заглушка</span>
+                    </footer>
+                </FluentCard>
 
-    <section class="card new-module" hidden="@(tab != NewTab)" aria-label="Новый модуль">
-        <div class="eyebrow">C# / ОБЩАЯ СБОРКА</div>
-        <h2>Новый модуль</h2>
-        <p>Вспомогательные классы доступны из генерации, выравнивания и других модулей.</p>
-        <form class="actions" @onsubmit="AddModule" @onsubmit:preventDefault>
-            <label>Имя файла
-                <input placeholder="Helper.cs" required maxlength="43" @bind="newName" />
-            </label>
-            <button type="submit" class="primary">Добавить модуль</button>
-        </form>
-        @if (newError is not null)
+                <div class="plan-status" role="status">
+                    @if (planError)
+                    {
+                        <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">@planMessage</FluentMessageBar>
+                    }
+                    else
+                    {
+                        <span class="status-dot" aria-hidden="true"></span><span>@planMessage</span>
+                    }
+                </div>
+            </section>
+        </FluentTab>
+
+        @foreach (var (name, source) in sources.Modules)
         {
-            <p class="notice error" role="status">@newError</p>
+            <FluentTab @key="name" Id="@ModuleTab(name)" Header="@TabTitle(name)">
+                <ModuleEditor Name="@name" Title="@TabTitle(name)" Source="@source"
+                              Visible="@(tab == ModuleTab(name))" OnSave="SaveModule" />
+            </FluentTab>
         }
-    </section>
+
+        <FluentTab Id="@NewTab" Header="+ Модуль">
+            <section aria-labelledby="new-module-title">
+                <div class="page-heading">
+                    <div class="eyebrow">ОБЩАЯ СБОРКА C#</div>
+                    <h1 id="new-module-title">Новый модуль</h1>
+                    <p>Добавьте вспомогательный класс для генерации ресурсов, операций и выравнивания.</p>
+                </div>
+                <FluentCard Class="surface new-module" Appearance="CardAppearance.Outline">
+                    <form class="actions new-module-form" @onsubmit="AddModule" @onsubmit:preventDefault>
+                        <label class="module-name-field">Имя файла
+                            <input placeholder="Helper.cs" required maxlength="43" @bind="newName" @bind:event="oninput" />
+                        </label>
+                        <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" role="button">Добавить модуль</FluentButton>
+                    </form>
+                    @if (newError is not null)
+                    {
+                        <div role="status">
+                            <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">@newError</FluentMessageBar>
+                        </div>
+                    }
+                </FluentCard>
+            </section>
+        </FluentTab>
+    </FluentTabs>
 </main>
 
 @code {
-    private const string NewTab = "+";
-    private string? tab;
+    private const string PlanTab = "plan";
+    private const string NewTab = "new-module";
+    private string? tab = PlanTab;
     private ScheduleSnapshot plan = default!;
     private SourceSnapshot sources = default!;
     private ScheduleTimeline timeline = default!;
     private string? selectedId;
-    private string resource = "";
-    private int start;
-    private int duration;
     private string planMessage = "Правки сохраняются в локальную базу.";
     private bool planError;
     private string newName = "";
     private string? newError;
-    private string[] Resources => plan.Operations.Select(o => o.Resource).Distinct().Order().ToArray();
+
+    private string[] Orders => plan.Operations.Select(o => o.Order).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     protected override void OnInitialized()
     {
@@ -158,25 +152,17 @@
         sources = Workspace.ReadSources();
     }
 
-    private string TabClass(string? key) => tab == key ? "tab current" : "tab";
+    private static string ModuleTab(string name) => $"module-{Path.GetFileNameWithoutExtension(name)}";
     private static string TabTitle(string name) => name switch
     {
         "AlignOrders.cs" => "Выравнивание",
+        "GenerateResources.cs" => "Генерация ресурсов",
         "GenerateOperations.cs" => "Генерация операций",
         _ => name
     };
 
-    private void SelectOperation(string? id)
-    {
-        var operation = plan.Operations.FirstOrDefault(o => o.Id == id);
-        selectedId = operation?.Id;
-        if (operation is null)
-            return;
-
-        resource = operation.Resource;
-        start = operation.Start;
-        duration = operation.Duration;
-    }
+    private void SelectOperation(string? id) =>
+        selectedId = plan.Operations.Any(operation => operation.Id == id) ? id : null;
 
     private bool UpdatePlan(Func<ScheduleSnapshot> change, string message, bool clearSelection = false)
     {
@@ -201,12 +187,6 @@
     private void Generate() => UpdatePlan(() => Workspace.Generate(plan.Revision), "Новый план сохранён.", true);
     private void Clear() => UpdatePlan(() => Workspace.Clear(plan.Revision), "План очищен.", true);
     private void Align() => UpdatePlan(() => Workspace.Align(plan.Revision), "Модуль выравнивания выполнен.");
-
-    private void SaveOperation()
-    {
-        if (selectedId is { } id)
-            UpdatePlan(() => Workspace.Edit(plan.Revision, id, resource, start, duration), "Операция сохранена.");
-    }
 
     private Task<bool> Move(TimelineMove edit)
     {
@@ -244,7 +224,7 @@
             }
 
             sources = updated;
-            tab = name;
+            tab = ModuleTab(name);
             newName = "";
             newError = null;
         }

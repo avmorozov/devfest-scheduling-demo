@@ -1,6 +1,7 @@
 using System.Net;
 using DevFest.Scheduling.Components;
 using DevFest.Scheduling.Engine;
+using Microsoft.FluentUI.AspNetCore.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseStaticWebAssets();
@@ -10,6 +11,7 @@ builder.WebHost.ConfigureKestrel(options => options.Listen(address, port));
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
     .AddHubOptions(options => options.MaximumReceiveMessageSize = 1024 * 1024);
+builder.Services.AddFluentUIComponents();
 builder.Services.AddSingleton<ScheduleWorkspace>();
 
 var app = builder.Build();

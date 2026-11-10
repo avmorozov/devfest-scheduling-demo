@@ -2,16 +2,25 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<section class="card editor-card" hidden="@(!Visible)" aria-label="@Title">
-    <header class="editor-header">
+<section hidden="@(!Visible)" aria-label="@Title">
+    <header class="page-heading editor-heading">
         <div>
-            <div class="eyebrow">C# / @Name</div>
-            <h2>@Title</h2>
+            <div class="eyebrow">МОДУЛИ / C#</div>
+            <h1>@Title</h1>
+            <p>Изменения вступают в силу после успешной сборки.</p>
         </div>
-        <button type="button" class="primary" disabled="@(!ready || saving)" @onclick="Save">Сохранить модуль</button>
+        <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@(!ready || saving)" OnClick="Save" role="button">Сохранить модуль</FluentButton>
     </header>
-    <div class="editor" @ref="container"></div>
-    <p class="notice @(failed ? "error" : "")" role="status">@message</p>
+    <FluentCard Class="surface editor-card" Appearance="CardAppearance.Outline">
+        <div class="editor-file">
+            <span>@Name</span>
+            <FluentBadge Appearance="BadgeAppearance.Outline">C#</FluentBadge>
+        </div>
+        <div class="editor" @ref="container"></div>
+    </FluentCard>
+    <div class="module-status" role="status">
+        <FluentMessageBar Intent="@intent" AllowDismiss="false">@message</FluentMessageBar>
+    </div>
     @if (diagnostics.Length > 0)
     {
         <pre class="diagnostics">@string.Join(Environment.NewLine, diagnostics)</pre>
@@ -30,7 +39,7 @@
     private bool ready;
     private bool wasVisible;
     private bool saving;
-    private bool failed;
+    private MessageBarIntent intent = MessageBarIntent.Info;
     private string message = "Сохранение компилирует все вкладки. При ошибке действует последняя рабочая сборка.";
     private string[] diagnostics = [];
 
@@ -66,13 +75,13 @@
         {
             var text = await module!.InvokeAsync<string>("readEditor", container);
             var result = await OnSave(Name, text);
-            failed = !result.Saved;
+            intent = result.Saved ? MessageBarIntent.Success : MessageBarIntent.Error;
             message = result.Saved ? "Модуль сохранён. Новая сборка активна." : "Правка не сохранена. Работает предыдущая сборка.";
             diagnostics = result.Diagnostics;
         }
         catch (Exception exception)
         {
-            failed = true;
+            intent = MessageBarIntent.Error;
             message = "Правка не сохранена.";
             diagnostics = [exception.GetBaseException().Message];
         }

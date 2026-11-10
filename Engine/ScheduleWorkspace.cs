@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 
 namespace DevFest.Scheduling.Engine;
 
-public sealed record ScheduleSnapshot(long Revision, IReadOnlyList<Operation> Operations);
+public sealed record ScheduleSnapshot(long Revision, IReadOnlyList<Resource> Resources, IReadOnlyList<Operation> Operations);
 public sealed record SourceSnapshot(long Revision, IReadOnlyDictionary<string, string> Modules);
 public sealed record SourceSaveResult(SourceSnapshot? Snapshot, string[] Diagnostics)
 {
@@ -47,7 +47,7 @@ public sealed class ScheduleWorkspace
         active = assembly ?? throw new InvalidDataException(
             $"Не удалось загрузить рабочие модули. {string.Join(Environment.NewLine, diagnostics)}");
 
-        state = saved ?? new(0, 0, 0, Validate(active.Generate()), sources);
+        state = saved ?? new(0, 0, 0, BuildPlan(), sources);
         if (saved is null)
         {
             command.CommandText = "INSERT INTO workspace VALUES (1, 0, $payload)";
@@ -103,32 +103,42 @@ public sealed class ScheduleWorkspace
         }
     }
 
-    public ScheduleSnapshot Clear(long revision) => ChangePlan(revision, _ => []);
-    public ScheduleSnapshot Generate(long revision) => ChangePlan(revision, _ => active.Generate());
-    public ScheduleSnapshot Align(long revision) => ChangePlan(revision, plan => active.Align(plan));
+    public ScheduleSnapshot Clear(long revision) => ChangePlan(revision, _ => new([], []));
+    public ScheduleSnapshot Generate(long revision) => ChangePlan(revision, _ => BuildPlan());
+
+    public ScheduleSnapshot Align(long revision) => ChangePlan(revision, plan =>
+    {
+        var aligned = active.Align(plan.Operations.ToArray(), CopyResources(plan.Resources));
+        return plan with { Operations = ValidateOperations(aligned, plan.Resources) };
+    });
 
     public ScheduleSnapshot Edit(long revision, string id, string resource, int start, int duration) =>
         ChangePlan(revision, plan =>
         {
-            if (!plan.Any(operation => operation.Id == id))
+            if (!plan.Operations.Any(operation => operation.Id == id))
                 throw new InvalidOperationException("Операция больше не существует.");
-            if (!plan.Any(operation => operation.Resource == resource))
-                throw new InvalidOperationException("Ресурс не найден.");
 
-            return plan.Select(operation => operation.Id == id
+            var edited = plan.Operations.Select(operation => operation.Id == id
                 ? operation with { Resource = resource, Start = start, Duration = duration }
                 : operation).ToArray();
+            return plan with { Operations = ValidateOperations(edited, plan.Resources) };
         });
 
-    private ScheduleSnapshot ChangePlan(long revision,
-        Func<IReadOnlyList<Operation>, IReadOnlyList<Operation>> change)
+    private PlanData BuildPlan()
+    {
+        var resources = ValidateResources(active.GenerateResources());
+        var operations = active.GenerateOperations(CopyResources(resources));
+        return new(resources, ValidateOperations(operations, resources));
+    }
+
+    private ScheduleSnapshot ChangePlan(long revision, Func<PlanData, PlanData> change)
     {
         lock (gate)
         {
             if (revision != state.PlanRevision)
                 throw new InvalidOperationException("План уже изменён в другой вкладке. Показан свежий план.");
 
-            var next = Validate(change(state.Plan.ToArray()));
+            var next = change(state.Plan);
             Commit(state with { Plan = next, PlanRevision = state.PlanRevision + 1 });
             return Snapshot();
         }
@@ -136,35 +146,77 @@ public sealed class ScheduleWorkspace
 
     private SourceSnapshot SourceView() => new(state.SourceRevision, new Dictionary<string, string>(state.Sources));
 
-    private ScheduleSnapshot Snapshot() => new(state.PlanRevision, state.Plan.ToArray());
+    private ScheduleSnapshot Snapshot() =>
+        new(state.PlanRevision, CopyResources(state.Plan.Resources), state.Plan.Operations.ToArray());
 
-    private static Operation[] Validate(IReadOnlyList<Operation>? candidate)
+    private static Resource[] CopyResources(IEnumerable<Resource> resources) =>
+        resources.Select(resource => resource with { Periods = resource.Periods.ToArray() }).ToArray();
+
+    private static Resource[] ValidateResources(IReadOnlyList<Resource>? candidate)
+    {
+        if (candidate is null || candidate.Count > 150)
+            throw new InvalidOperationException("Модуль должен вернуть список из 0–150 ресурсов.");
+
+        var resources = new List<Resource>(candidate.Count);
+        var ids = new HashSet<string>();
+        foreach (var resource in candidate)
+        {
+            if (resource is null || !ValidLabel(resource.Id) || !ValidLabel(resource.Name) ||
+                resource.Periods is null || resource.Periods.Any(period => period is null))
+                throw new InvalidOperationException("У ресурса должны быть ID, название и список периодов ёмкости.");
+            if (!ids.Add(resource.Id))
+                throw new InvalidOperationException($"Идентификатор ресурса «{resource.Id}» повторяется.");
+
+            var periods = resource.Periods.OrderBy(period => period.Start).ToArray();
+            var previousEnd = 0;
+            foreach (var period in periods)
+            {
+                if (period.Start < previousEnd || period.End <= period.Start || period.End > LastMinute || period.Capacity < 0)
+                    throw new InvalidOperationException(
+                        $"Периоды ёмкости ресурса «{resource.Name}» должны лежать в пределах 24 часов и не пересекаться. Ёмкость должна быть неотрицательной.");
+                previousEnd = period.End;
+            }
+
+            resources.Add(resource with { Periods = periods });
+        }
+
+        return resources.ToArray();
+    }
+
+    private static Operation[] ValidateOperations(IReadOnlyList<Operation>? candidate, IReadOnlyList<Resource> resources)
     {
         if (candidate is null || candidate.Count > 150)
             throw new InvalidOperationException("Модуль должен вернуть список из 0–150 операций.");
 
+        var capacityByResource = new Dictionary<string, (string Name, int[] Capacity)>();
+        foreach (var resource in resources)
+        {
+            var capacity = new int[LastMinute];
+            foreach (var period in resource.Periods)
+                Array.Fill(capacity, period.Capacity, period.Start, period.End - period.Start);
+            capacityByResource.Add(resource.Id, (resource.Name, capacity));
+        }
+
         var plan = candidate.ToArray();
+        var ids = new HashSet<string>();
         foreach (var item in plan)
         {
             if (item is null || !ValidLabel(item.Id) || !ValidLabel(item.Order) ||
                 !ValidLabel(item.Name) || !ValidLabel(item.Resource) || item.Step < 1)
                 throw new InvalidOperationException("У операции должны быть ID, заказ, шаг, название и ресурс.");
+            if (!ids.Add(item.Id))
+                throw new InvalidOperationException("Идентификаторы операций должны быть уникальными.");
             if (item.Start is < 0 or >= LastMinute || item.Duration < 1 ||
                 item.Duration > LastMinute - item.Start)
                 throw new InvalidOperationException("Операция должна длиться хотя бы минуту и помещаться в первые 24 часа.");
-        }
+            if (!capacityByResource.TryGetValue(item.Resource, out var resource))
+                throw new InvalidOperationException($"Ресурс «{item.Resource}» для операции «{item.Name}» не найден.");
 
-        if (plan.Select(item => item.Id).Distinct().Count() != plan.Length)
-            throw new InvalidOperationException("Идентификаторы операций должны быть уникальными.");
-
-        foreach (var resource in plan.GroupBy(item => item.Resource))
-        {
-            Operation? previous = null;
-            foreach (var item in resource.OrderBy(item => item.Start))
+            for (var minute = item.Start; minute < item.End; minute++)
             {
-                if (previous is not null && previous.End > item.Start)
-                    throw new InvalidOperationException($"Ресурс «{resource.Key}» занят: «{previous.Name}» пересекается с «{item.Name}».");
-                previous = item;
+                if (resource.Capacity[minute] == 0)
+                    throw new InvalidOperationException($"Ресурсу «{resource.Name}» не хватает ёмкости на минуте {minute}.");
+                resource.Capacity[minute]--;
             }
         }
 
@@ -213,7 +265,7 @@ public sealed class ScheduleWorkspace
     private static Dictionary<string, string> LoadDefaults()
     {
         var assembly = Assembly.GetExecutingAssembly();
-        return new[] { "AlignOrders.cs", "GenerateOperations.cs" }.ToDictionary(name => name, name =>
+        return new[] { "GenerateResources.cs", "GenerateOperations.cs", "AlignOrders.cs" }.ToDictionary(name => name, name =>
         {
             using var stream = assembly.GetManifestResourceStream($"Defaults.{name}")!;
             using var reader = new StreamReader(stream);
@@ -221,6 +273,8 @@ public sealed class ScheduleWorkspace
         });
     }
 
+    private sealed record PlanData(Resource[] Resources, Operation[] Operations);
+
     private sealed record WorkspaceState(long Version, long PlanRevision, long SourceRevision,
-        Operation[] Plan, Dictionary<string, string> Sources);
+        PlanData Plan, Dictionary<string, string> Sources);
 }

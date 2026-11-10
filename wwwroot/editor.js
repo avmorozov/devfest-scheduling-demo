@@ -4,6 +4,7 @@ export function createEditor(element, value) {
     editors.set(element, CodeMirror(element, {
         value,
         mode: "text/x-csharp",
+        theme: "fluent",
         lineNumbers: true,
         indentUnit: 4,
         viewportMargin: 20,

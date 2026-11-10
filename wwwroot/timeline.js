@@ -19,7 +19,7 @@ export function createTimeline(element, server) {
         format: { minorLabels: date => String(minutes(date)) },
         showMajorLabels: false,
         showCurrentTime: false,
-        stack: false,
+        stack: true,
         verticalScroll: true,
         maxHeight: 460,
         orientation: { axis: "top", item: "top" },
@@ -74,12 +74,12 @@ export function renderPlan(element, plan, selectedId) {
         const wasEmpty = state.items.length === 0;
         const operations = plan.operations;
         const orders = [...new Set(operations.map(operation => operation.order))].sort();
-        const resources = [...new Set(operations.map(operation => operation.resource))]
-            .sort((first, second) => first.localeCompare(second, "ru", { numeric: true }));
+        const resources = [...plan.resources]
+            .sort((first, second) => first.name.localeCompare(second.name, "ru", { numeric: true }));
 
         state.items.clear();
         state.groups.clear();
-        state.groups.add(resources.map(id => ({ id, content: label(id) })));
+        state.groups.add(resources.map(resource => ({ id: resource.id, content: resourceLabel(resource) })));
         state.items.add(operations.map(operation => ({
             id: operation.id,
             group: operation.resource,
@@ -103,6 +103,27 @@ function label(text) {
     const span = document.createElement("span");
     span.textContent = text;
     return span;
+}
+
+function resourceLabel(resource) {
+    const container = document.createElement("span");
+    container.className = "resource-label";
+    container.append(label(resource.name));
+
+    const summary = label("Нет доступности");
+    summary.className = "resource-capacity";
+    if (resource.periods.length > 0) {
+        const capacities = resource.periods.map(period => period.capacity);
+        const minimum = Math.min(...capacities);
+        const maximum = Math.max(...capacities);
+        summary.textContent = minimum === maximum ? `Ёмкость ${maximum}` : `Ёмкость ${minimum}–${maximum}`;
+        container.title = resource.periods
+            .map(period => `${period.start}–${period.end} мин · ёмкость ${period.capacity}`)
+            .join("\n");
+    }
+
+    container.append(summary);
+    return container;
 }
 
 export function setWindow(element, length) {
