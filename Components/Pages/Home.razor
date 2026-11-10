@@ -1,0 +1,256 @@
+@page "/"
+@using DevFest.Scheduling.Engine
+@inject ScheduleWorkspace Workspace
+
+<PageTitle>Кухня расписаний · DevFest</PageTitle>
+
+<header class="masthead">
+    <div class="shell headline">
+        <div>
+            <div class="eyebrow">DEVFEST / ЛОКАЛЬНОЕ ДЕМО</div>
+            <h1>Кухня расписаний</h1>
+            <p>Операции на ресурсах и время до готовности последнего заказа.</p>
+        </div>
+        <span class="badge"><span></span> Локальная SQLite</span>
+    </div>
+</header>
+
+<main class="shell">
+    <nav class="tabs" aria-label="Разделы демо">
+        <button type="button" class="@TabClass(null)" aria-pressed="@(tab is null)" @onclick="() => tab = null">
+            Диаграмма Ганта
+        </button>
+        @foreach (var name in sources.Modules.Keys)
+        {
+            <button type="button" class="@TabClass(name)" aria-pressed="@(tab == name)" @onclick="() => tab = name">
+                @TabTitle(name)
+            </button>
+        }
+        <button type="button" class="@TabClass(NewTab)" aria-pressed="@(tab == NewTab)" @onclick="() => tab = NewTab">
+            + Модуль
+        </button>
+    </nav>
+
+    <section hidden="@(tab is not null)" aria-label="План">
+        <div class="overview">
+            <div>
+                <div class="eyebrow">01 / ПРОИЗВОДСТВО</div>
+                <h2>План заказов</h2>
+            </div>
+            <div class="stats">
+                <div><strong>@plan.Operations.Count</strong><span>Операции</span></div>
+                <div><strong>@Resources.Length</strong><span>Ресурсы</span></div>
+                <div><strong>@(plan.Operations.Count == 0 ? "—" : $"{plan.Operations.Max(o => o.End)} мин")</strong><span>Финиш</span></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="toolbar">
+                <div class="actions">
+                    <button type="button" class="primary" @onclick="Generate">Построить новый план</button>
+                    <button type="button" @onclick="Align" disabled="@(plan.Operations.Count == 0)">Выровнять заказы</button>
+                    <button type="button" @onclick="Clear" disabled="@(plan.Operations.Count == 0)">Очистить план</button>
+                </div>
+                <div class="horizons" aria-label="Горизонт графика">
+                    <span>Горизонт</span>
+                    <button type="button" @onclick="() => timeline.SetWindow(45)">45 мин</button>
+                    <button type="button" @onclick="() => timeline.SetWindow(90)">90 мин</button>
+                    <button type="button" @onclick="() => timeline.SetWindow(180)">180 мин</button>
+                    <button type="button" @onclick="() => timeline.SetWindow(null)">Весь план</button>
+                </div>
+            </div>
+            <div class="chart-caption">
+                <span>РЕСУРСЫ / МИНУТЫ ОТ НАЧАЛА</span>
+                <span>Прокрутка — масштаб · фон — прокрутка времени</span>
+            </div>
+            <ScheduleTimeline @ref="timeline" Plan="plan" Visible="@(tab is null)"
+                              SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
+            @if (plan.Operations.Count == 0)
+            {
+                <p class="empty">План пуст. Нажмите «Построить новый план», чтобы добавить операции.</p>
+            }
+            <div class="chart-footer">
+                <span>Перетащите выбранный блок или потяните за край, чтобы изменить длительность.</span>
+                <span>Стартовый модуль выравнивания — заглушка.</span>
+            </div>
+        </div>
+
+        <div class="card inspector">
+            <div>
+                <div class="eyebrow">ПРАВКА</div>
+                <h3>Операция</h3>
+            </div>
+            <form class="edit-form" @onsubmit="SaveOperation" @onsubmit:preventDefault>
+                <label>Выбор
+                    <select value="@(selectedId ?? "")" @onchange="e => SelectOperation(e.Value?.ToString())"
+                            disabled="@(plan.Operations.Count == 0)">
+                        <option value="">Выберите операцию</option>
+                        @foreach (var operation in plan.Operations.OrderBy(o => o.Order).ThenBy(o => o.Step))
+                        {
+                            <option value="@operation.Id">@operation.Order · @operation.Name</option>
+                        }
+                    </select>
+                </label>
+                @if (selectedId is not null)
+                {
+                    <label>Ресурс
+                        <select @bind="resource">
+                            @foreach (var name in Resources)
+                            {
+                                <option value="@name">@name</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Старт, мин
+                        <input type="number" min="0" max="1439" required @bind="start" />
+                    </label>
+                    <label>Длительность, мин
+                        <input type="number" min="1" max="1440" required @bind="duration" />
+                    </label>
+                    <button type="submit">Сохранить операцию</button>
+                }
+            </form>
+        </div>
+        <p class="notice @(planError ? "error" : "")" role="status">@planMessage</p>
+    </section>
+
+    @foreach (var (name, source) in sources.Modules)
+    {
+        <ModuleEditor @key="name" Name="@name" Title="@TabTitle(name)" Source="@source"
+                      Visible="@(tab == name)" OnSave="SaveModule" />
+    }
+
+    <section class="card new-module" hidden="@(tab != NewTab)" aria-label="Новый модуль">
+        <div class="eyebrow">C# / ОБЩАЯ СБОРКА</div>
+        <h2>Новый модуль</h2>
+        <p>Вспомогательные классы доступны из генерации, выравнивания и других модулей.</p>
+        <form class="actions" @onsubmit="AddModule" @onsubmit:preventDefault>
+            <label>Имя файла
+                <input placeholder="Helper.cs" required maxlength="43" @bind="newName" />
+            </label>
+            <button type="submit" class="primary">Добавить модуль</button>
+        </form>
+        @if (newError is not null)
+        {
+            <p class="notice error" role="status">@newError</p>
+        }
+    </section>
+</main>
+
+@code {
+    private const string NewTab = "+";
+    private string? tab;
+    private ScheduleSnapshot plan = default!;
+    private SourceSnapshot sources = default!;
+    private ScheduleTimeline timeline = default!;
+    private string? selectedId;
+    private string resource = "";
+    private int start;
+    private int duration;
+    private string planMessage = "Правки сохраняются в локальную базу.";
+    private bool planError;
+    private string newName = "";
+    private string? newError;
+    private string[] Resources => plan.Operations.Select(o => o.Resource).Distinct().Order().ToArray();
+
+    protected override void OnInitialized()
+    {
+        plan = Workspace.ReadPlan();
+        sources = Workspace.ReadSources();
+    }
+
+    private string TabClass(string? key) => tab == key ? "tab current" : "tab";
+    private static string TabTitle(string name) => name switch
+    {
+        "AlignOrders.cs" => "Выравнивание",
+        "GenerateOperations.cs" => "Генерация операций",
+        _ => name
+    };
+
+    private void SelectOperation(string? id)
+    {
+        var operation = plan.Operations.FirstOrDefault(o => o.Id == id);
+        selectedId = operation?.Id;
+        if (operation is null)
+            return;
+
+        resource = operation.Resource;
+        start = operation.Start;
+        duration = operation.Duration;
+    }
+
+    private bool UpdatePlan(Func<ScheduleSnapshot> change, string message, bool clearSelection = false)
+    {
+        try
+        {
+            plan = change();
+            SelectOperation(clearSelection ? null : selectedId);
+            planMessage = message;
+            planError = false;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            plan = Workspace.ReadPlan();
+            SelectOperation(selectedId);
+            planMessage = exception.GetBaseException().Message;
+            planError = true;
+            return false;
+        }
+    }
+
+    private void Generate() => UpdatePlan(() => Workspace.Generate(plan.Revision), "Новый план сохранён.", true);
+    private void Clear() => UpdatePlan(() => Workspace.Clear(plan.Revision), "План очищен.", true);
+    private void Align() => UpdatePlan(() => Workspace.Align(plan.Revision), "Модуль выравнивания выполнен.");
+
+    private void SaveOperation()
+    {
+        if (selectedId is { } id)
+            UpdatePlan(() => Workspace.Edit(plan.Revision, id, resource, start, duration), "Операция сохранена.");
+    }
+
+    private Task<bool> Move(TimelineMove edit)
+    {
+        var accepted = UpdatePlan(
+            () => Workspace.Edit(edit.Revision, edit.Id, edit.Resource, edit.Start, edit.Duration),
+            "Операция сохранена.");
+        StateHasChanged();
+        return Task.FromResult(accepted);
+    }
+
+    private Task<SourceSaveResult> SaveModule(string name, string source)
+    {
+        var result = Workspace.SaveSource(name, source, sources.Revision);
+        if (result.Snapshot is { } updated)
+        {
+            sources = updated;
+            StateHasChanged();
+        }
+
+        return Task.FromResult(result);
+    }
+
+    private void AddModule()
+    {
+        var name = newName.Trim();
+        var className = Path.GetFileNameWithoutExtension(name);
+        var source = $"namespace DemoModules;\n\npublic static class @{className}\n{{\n}}\n";
+        try
+        {
+            var result = Workspace.SaveSource(name, source, sources.Revision, add: true);
+            if (result.Snapshot is not { } updated)
+            {
+                newError = string.Join(Environment.NewLine, result.Diagnostics);
+                return;
+            }
+
+            sources = updated;
+            tab = name;
+            newName = "";
+            newError = null;
+        }
+        catch (Exception exception)
+        {
+            newError = exception.GetBaseException().Message;
+        }
+    }
+}

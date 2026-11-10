@@ -1,0 +1,96 @@
+@using DevFest.Scheduling.Engine
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<section class="card editor-card" hidden="@(!Visible)" aria-label="@Title">
+    <header class="editor-header">
+        <div>
+            <div class="eyebrow">C# / @Name</div>
+            <h2>@Title</h2>
+        </div>
+        <button type="button" class="primary" disabled="@(!ready || saving)" @onclick="Save">Сохранить модуль</button>
+    </header>
+    <div class="editor" @ref="container"></div>
+    <p class="notice @(failed ? "error" : "")" role="status">@message</p>
+    @if (diagnostics.Length > 0)
+    {
+        <pre class="diagnostics">@string.Join(Environment.NewLine, diagnostics)</pre>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Source { get; set; } = "";
+    [Parameter, EditorRequired] public bool Visible { get; set; }
+    [Parameter, EditorRequired] public Func<string, string, Task<SourceSaveResult>> OnSave { get; set; } = default!;
+
+    private ElementReference container;
+    private IJSObjectReference? module;
+    private bool ready;
+    private bool wasVisible;
+    private bool saving;
+    private bool failed;
+    private string message = "Сохранение компилирует все вкладки. При ошибке действует последняя рабочая сборка.";
+    private string[] diagnostics = [];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Visible)
+        {
+            wasVisible = false;
+            return;
+        }
+
+        if (wasVisible)
+            return;
+
+        wasVisible = true;
+        if (!ready)
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./editor.js");
+            await module.InvokeVoidAsync("createEditor", container, Source);
+            ready = true;
+            StateHasChanged();
+        }
+        else
+        {
+            await module!.InvokeVoidAsync("refreshEditor", container);
+        }
+    }
+
+    private async Task Save()
+    {
+        saving = true;
+        try
+        {
+            var text = await module!.InvokeAsync<string>("readEditor", container);
+            var result = await OnSave(Name, text);
+            failed = !result.Saved;
+            message = result.Saved ? "Модуль сохранён. Новая сборка активна." : "Правка не сохранена. Работает предыдущая сборка.";
+            diagnostics = result.Diagnostics;
+        }
+        catch (Exception exception)
+        {
+            failed = true;
+            message = "Правка не сохранена.";
+            diagnostics = [exception.GetBaseException().Message];
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (module is not null)
+                await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

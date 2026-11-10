@@ -1,0 +1,77 @@
+@using DevFest.Scheduling.Engine
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="timeline" @ref="container" aria-label="Диаграмма по ресурсам"></div>
+
+@code {
+    [Parameter, EditorRequired] public ScheduleSnapshot Plan { get; set; } = default!;
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public EventCallback<string?> OnSelected { get; set; }
+    [Parameter, EditorRequired] public Func<TimelineMove, Task<bool>> OnMove { get; set; } = default!;
+
+    private ElementReference container;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<ScheduleTimeline>? self;
+    private long drawnRevision = -1;
+    private string? drawnSelection;
+    private bool wasVisible;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Visible)
+        {
+            wasVisible = false;
+            return;
+        }
+
+        if (module is null)
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./timeline.js");
+            self = DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("createTimeline", container, self);
+        }
+
+        if (drawnRevision != Plan.Revision || drawnSelection != SelectedId)
+        {
+            drawnRevision = Plan.Revision;
+            drawnSelection = SelectedId;
+            await module.InvokeVoidAsync("renderPlan", container, Plan, SelectedId);
+        }
+
+        if (!wasVisible)
+        {
+            wasVisible = true;
+            await module.InvokeVoidAsync("redraw", container);
+        }
+    }
+
+    public async Task SetWindow(int? minutes)
+    {
+        if (module is not null)
+            await module.InvokeVoidAsync("setWindow", container, minutes);
+    }
+
+    [JSInvokable] public Task Select(string? id) => OnSelected.InvokeAsync(id);
+    [JSInvokable] public Task<bool> CommitMove(TimelineMove edit) => OnMove(edit);
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (module is not null)
+            {
+                await module.InvokeVoidAsync("dispose", container);
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        finally
+        {
+            self?.Dispose();
+        }
+    }
+}

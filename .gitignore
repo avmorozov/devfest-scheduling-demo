@@ -1,0 +1,12 @@
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+.env*
+
+/App_Data/
+/.frontend-cache/
+*.sqlite*
+*.db
+*.db-*
