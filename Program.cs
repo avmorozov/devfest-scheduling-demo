@@ -5,7 +5,8 @@ using DevFest.Scheduling.Engine;
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseStaticWebAssets();
 var port = builder.Configuration.GetValue("Scheduling:Port", 5077);
-builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, port));
+var address = builder.Configuration.GetValue<bool>("Scheduling:Container") ? IPAddress.Any : IPAddress.Loopback;
+builder.WebHost.ConfigureKestrel(options => options.Listen(address, port));
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()
     .AddHubOptions(options => options.MaximumReceiveMessageSize = 1024 * 1024);

@@ -1,0 +1,10 @@
+services:
+  demo:
+    build: .
+    ports:
+      - "127.0.0.1:5077:5077"
+    volumes:
+      - schedule-data:/app/data
+
+volumes:
+  schedule-data:

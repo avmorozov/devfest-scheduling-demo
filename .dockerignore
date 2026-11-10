@@ -1,0 +1,12 @@
+**
+!DevFest.Scheduling.csproj
+!Program.cs
+!appsettings.json
+!Components
+!Components/**
+!Defaults
+!Defaults/**
+!Engine
+!Engine/**
+!wwwroot
+!wwwroot/**
