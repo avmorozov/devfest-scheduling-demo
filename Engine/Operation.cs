@@ -7,7 +7,8 @@ public sealed record Operation(
     string Name,
     string Resource,
     int Start,
-    int Duration)
+    int Duration,
+    IReadOnlyList<string>? Predecessors = null)
 {
     public int End => Start + Duration;
 }

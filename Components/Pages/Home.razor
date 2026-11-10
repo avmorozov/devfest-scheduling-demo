@@ -1,6 +1,7 @@
 @page "/"
 @using DevFest.Scheduling.Engine
 @inject ScheduleWorkspace Workspace
+@inject IJSRuntime JS
 
 <PageTitle>Кухня расписаний · DevFest</PageTitle>
 
@@ -19,20 +20,48 @@
             <FluentButton Appearance="ButtonAppearance.Primary" role="button" OnClick="Generate"><span class="button-icon icon-play" aria-hidden="true"></span>Построить план</FluentButton>
             <FluentButton Appearance="ButtonAppearance.Outline" role="button" OnClick="Align" Disabled="@(plan.Operations.Count == 0)"><span class="button-icon icon-align" aria-hidden="true"></span>Выровнять заказы</FluentButton>
             <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="Clear" Disabled="@(plan.Operations.Count == 0 && plan.Resources.Count == 0)"><span class="button-icon icon-clear" aria-hidden="true"></span>Очистить план</FluentButton>
+            <details class="algorithm-menu">
+                <summary>
+                    Алгоритмы
+                    @if (sources.HasDrafts)
+                    {
+                        <span class="draft-dot" title="Есть правки для пересборки" aria-label="Есть правки для пересборки"></span>
+                    }
+                </summary>
+                <div class="algorithm-options">
+                    <FluentButton Appearance="ButtonAppearance.Subtle" role="button" Disabled="@moduleBusy" OnClick="RebuildAlgorithms">Пересобрать алгоритмы</FluentButton>
+                    <label class="folder-picker">
+                        Загрузить из папки
+                        <InputFile OnChange="ImportFolder" webkitdirectory="" multiple="multiple" disabled="@moduleBusy" aria-label="Загрузить исходники из папки" title="Заменит черновики файлами C# из папки" />
+                    </label>
+                </div>
+            </details>
         </div>
     </div>
-    @if (planMessage is not null)
+    @if (moduleMessage is not null)
     {
-        <div class="shell plan-status" role="status">
-            @if (planError)
+        <div class="shell module-status" role="status">
+            <FluentMessageBar Intent="@(moduleError ? MessageBarIntent.Error : MessageBarIntent.Success)" AllowDismiss="false">@moduleMessage</FluentMessageBar>
+            @if (moduleDiagnostics.Length > 0)
             {
-                <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">@planMessage</FluentMessageBar>
-            }
-            else
-            {
-                <span class="status-dot" aria-hidden="true"></span><span>@planMessage</span>
+                <pre class="diagnostics">@string.Join(Environment.NewLine, moduleDiagnostics)</pre>
             }
         </div>
+    }
+    @if (planMessage is not null)
+    {
+        @if (planError)
+        {
+            <aside class="plan-warning" role="status" aria-label="Предупреждение о плане">
+                <FluentMessageBar @key="planWarningId" Intent="MessageBarIntent.Warning" AllowDismiss="true">@planMessage</FluentMessageBar>
+            </aside>
+        }
+        else
+        {
+            <div class="shell plan-status" role="status">
+                <span class="status-dot" aria-hidden="true"></span><span>@planMessage</span>
+            </div>
+        }
     }
 </header>
 
@@ -57,14 +86,8 @@
 
                 <FluentCard Class="surface order-card" Appearance="CardAppearance.Outline">
                     <header class="card-heading">
-                        <div>
-                            <h2>Заказы</h2>
-                            <p>Приоритет 1 — первый в очереди.</p>
-                        </div>
-                        <div class="actions">
-                            <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="AddOrder"><span class="button-icon icon-add" aria-hidden="true"></span>Добавить заказ</FluentButton>
-                            <FluentButton Appearance="ButtonAppearance.Outline" role="button" OnClick="SaveOrders" Disabled="@(!OrdersChanged)"><span class="button-icon icon-save" aria-hidden="true"></span>Сохранить заказы</FluentButton>
-                        </div>
+                        <h2>Заказы</h2>
+                        <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="AddOrder"><span class="button-icon icon-add" aria-hidden="true"></span>Добавить</FluentButton>
                     </header>
                     @if (orderDrafts.Count == 0)
                     {
@@ -72,22 +95,42 @@
                     }
                     else
                     {
-                        <div class="order-table-wrap">
-                            <table class="order-table">
-                                <thead><tr><th scope="col">Заказ</th><th scope="col">Порции</th><th scope="col">Приоритет</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
-                                <tbody>
-                                    @foreach (var draft in orderDrafts)
-                                    {
-                                        <tr @key="draft">
-                                            <td><input class="order-input" aria-label="Название заказа" maxlength="40" @bind="draft.Id" @bind:event="oninput" /></td>
-                                            <td><input class="order-input order-number" aria-label="@($"Порции: {draft.Id}")" type="number" min="1" step="1" @bind="draft.Portions" @bind:event="oninput" /></td>
-                                            <td><input class="order-input order-number" aria-label="@($"Приоритет: {draft.Id}")" type="number" min="1" step="1" @bind="draft.Priority" @bind:event="oninput" /></td>
-                                            <td><FluentButton Appearance="ButtonAppearance.Subtle" role="button" aria-label="@($"Удалить заказ {draft.Id}")" OnClick="() => orderDrafts.Remove(draft)"><span class="button-icon icon-delete" aria-hidden="true"></span>Удалить</FluentButton></td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
+                        <table class="order-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col"><span class="visually-hidden">Очередь</span></th>
+                                    <th scope="col">Номер заказа</th>
+                                    <th scope="col">Порции</th>
+                                    <th scope="col"><span class="visually-hidden">Действия</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var draft in orderDrafts)
+                                {
+                                    <tr @key="draft" class="@(draggedOrder == draft ? "dragging" : null)"
+                                        @ondragover:preventDefault @ondrop="() => DropOrder(draft)">
+                                        <td>
+                                            <button type="button" class="order-handle" draggable="true"
+                                                    aria-label="@($"Переместить заказ {draft.Id}")"
+                                                    title="Перетащите для смены приоритета или нажмите ↑ / ↓"
+                                                    @ondragstart="() => draggedOrder = draft" @ondragend="() => draggedOrder = null"
+                                                    @onkeydown="args => MoveOrderWithKey(draft, args)">
+                                                <span class="button-icon icon-reorder" aria-hidden="true"></span>
+                                            </button>
+                                        </td>
+                                        <td>№@draft.Id</td>
+                                        <td><input class="order-input order-number" aria-label="@($"Порции: {draft.Id}")" type="number" min="1" step="1" @bind="draft.Portions" @bind:event="oninput" @bind:after="SaveOrders" /></td>
+                                        <td>
+                                            <FluentButton Appearance="ButtonAppearance.Subtle" Class="order-delete" role="button"
+                                                          aria-label="@($"Удалить заказ {draft.Id}")" Title="Удалить заказ"
+                                                          OnClick="() => RemoveOrder(draft)">
+                                                <span class="button-icon icon-delete" aria-hidden="true"></span>
+                                            </FluentButton>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
                     }
                     @if (orderError is not null)
                     {
@@ -95,13 +138,9 @@
                             <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">@orderError</FluentMessageBar>
                         </div>
                     }
-                    else if (OrdersChanged)
-                    {
-                        <p class="order-message" role="status">Построение плана сохранит изменения в заказах.</p>
-                    }
                     else if (orderList.Revision != plan.OrderRevision)
                     {
-                        <p class="order-message" role="status">Заказы изменились. Постройте план заново.</p>
+                        <p class="order-message" role="status">Заказы обновлены. Постройте план заново.</p>
                     }
                 </FluentCard>
             </section>
@@ -109,9 +148,9 @@
 
         @foreach (var (name, source) in sources.Modules)
         {
-            <FluentTab @key="name" Id="@ModuleTab(name)" Header="@TabTitle(name)">
+            <FluentTab @key="(editorGeneration, name)" Id="@ModuleTab(name)" Header="@TabTitle(name)">
                 <ModuleEditor Name="@name" Title="@TabTitle(name)" Source="@source"
-                              Visible="@(tab == ModuleTab(name))" OnSave="SaveModule" />
+                              Visible="@(tab == ModuleTab(name))" OnSave="SaveModuleDraft" />
             </FluentTab>
         }
 
@@ -147,7 +186,14 @@
     private OrderSnapshot orderList = default!;
     private List<OrderDraft> orderDrafts = [];
     private string? orderError;
+    private OrderDraft? draggedOrder;
+    private string? moduleMessage;
+    private string[] moduleDiagnostics = [];
+    private bool moduleError;
+    private bool moduleBusy;
+    private int editorGeneration;
     private bool planError;
+    private int planWarningId;
     private string newName = "";
     private string? newError;
 
@@ -159,13 +205,10 @@
         SetOrders(Workspace.ReadOrders());
     }
 
-    private bool OrdersChanged => orderDrafts.Count != orderList.Orders.Count ||
-        orderDrafts.Where((draft, index) => !draft.Matches(orderList.Orders[index])).Any();
-
     private void SetOrders(OrderSnapshot snapshot)
     {
         orderList = snapshot;
-        orderDrafts = snapshot.Orders.Select(order => new OrderDraft(order)).ToList();
+        orderDrafts = snapshot.Orders.OrderBy(order => order.Priority).Select(order => new OrderDraft(order)).ToList();
         orderError = null;
     }
 
@@ -176,21 +219,52 @@
             number++;
 
         orderDrafts.Add(new(new Order(number.ToString(), 12, orderDrafts.Count + 1)));
-        orderError = null;
+        SaveOrders();
     }
 
-    private Order[] ReadDrafts() => orderDrafts.Select(draft =>
+    private void RemoveOrder(OrderDraft draft)
     {
-        if (!int.TryParse(draft.Portions, out var portions) || !int.TryParse(draft.Priority, out var priority))
-            throw new InvalidOperationException($"У заказа «{draft.Id}» число порций и приоритет должны быть целыми числами.");
-        return new Order(draft.Id, portions, priority);
+        orderDrafts.Remove(draft);
+        SaveOrders();
+    }
+
+    private void DropOrder(OrderDraft target)
+    {
+        if (draggedOrder is { } draft)
+            MoveOrder(draft, orderDrafts.IndexOf(target));
+        draggedOrder = null;
+    }
+
+    private void MoveOrderWithKey(OrderDraft draft, KeyboardEventArgs args)
+    {
+        if (args.Key is "ArrowUp" or "ArrowDown")
+            MoveOrder(draft, orderDrafts.IndexOf(draft) + (args.Key == "ArrowUp" ? -1 : 1));
+    }
+
+    private void MoveOrder(OrderDraft draft, int targetIndex)
+    {
+        var index = orderDrafts.IndexOf(draft);
+        if (index < 0 || targetIndex < 0 || targetIndex >= orderDrafts.Count || index == targetIndex)
+            return;
+
+        orderDrafts.RemoveAt(index);
+        orderDrafts.Insert(targetIndex, draft);
+        SaveOrders();
+    }
+
+    private Order[] ReadDrafts() => orderDrafts.Select((draft, index) =>
+    {
+        if (!int.TryParse(draft.Portions, out var portions))
+            throw new InvalidOperationException($"У заказа «{draft.Id}» число порций должно быть целым.");
+        return new Order(draft.Id, portions, index + 1);
     }).ToArray();
 
     private void SaveOrders()
     {
         try
         {
-            SetOrders(Workspace.SaveOrders(orderList.Revision, ReadDrafts()));
+            orderList = Workspace.SaveOrders(orderList.Revision, ReadDrafts());
+            orderError = null;
         }
         catch (Exception exception)
         {
@@ -200,14 +274,9 @@
 
     private sealed class OrderDraft(Order order)
     {
-        public string Id { get; set; } = order.Id;
+        public string Id { get; } = order.Id;
         public string Portions { get; set; } = order.Portions.ToString();
-        public string Priority { get; set; } = order.Priority.ToString();
-
-        public bool Matches(Order saved) =>
-            Id == saved.Id && Portions == saved.Portions.ToString() && Priority == saved.Priority.ToString();
     }
-
 
     private static string FormatFinish(int minute)
     {
@@ -221,7 +290,6 @@
     {
         "AlignOrders.cs" => "Выравнивание",
         "GenerateResources.cs" => "Генерация ресурсов",
-        "BorschtTechnology.cs" => "Технология борща",
         "GenerateOperations.cs" => "Генерация операций",
         _ => name
     };
@@ -245,6 +313,7 @@
             SelectOperation(selectedId);
             planMessage = exception.GetBaseException().Message;
             planError = true;
+            planWarningId++;
             return false;
         }
     }
@@ -267,17 +336,111 @@
         return Task.FromResult(accepted);
     }
 
-    private Task<SourceSaveResult> SaveModule(string name, string source)
+    private bool SaveModuleDraft(string name, string source)
     {
-        var result = Workspace.SaveSource(name, source, sources.Revision);
-        if (result.Snapshot is { } updated)
+        try
         {
+            var result = Workspace.SaveDraft(name, source, sources.Revision);
+            if (result.Snapshot is not { } updated)
+            {
+                ShowModuleResult("Черновик не сохранён.", result.Diagnostics, error: true);
+                return false;
+            }
+
             sources = updated;
             StateHasChanged();
+            return true;
         }
-
-        return Task.FromResult(result);
+        catch (Exception exception)
+        {
+            ShowModuleResult("Черновик не сохранён.", [exception.GetBaseException().Message], error: true);
+            return false;
+        }
     }
+
+    private async Task<bool> FlushEditors()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./editor.js");
+        return await module.InvokeAsync<bool>("flushEditors");
+    }
+
+    private async Task RebuildAlgorithms()
+    {
+        if (moduleBusy)
+            return;
+
+        moduleBusy = true;
+        try
+        {
+            if (!await FlushEditors())
+                return;
+
+            var result = Workspace.Rebuild(sources.Revision);
+            if (result.Snapshot is { } updated)
+                sources = updated;
+            ShowModuleResult(result.Saved ? "Алгоритмы пересобраны." : "Активна предыдущая сборка.",
+                result.Diagnostics, error: !result.Saved);
+        }
+        catch (Exception exception)
+        {
+            ShowModuleResult("Пересборка не завершилась.", [exception.GetBaseException().Message], error: true);
+        }
+        finally
+        {
+            moduleBusy = false;
+        }
+    }
+
+    private async Task ImportFolder(InputFileChangeEventArgs args)
+    {
+        if (moduleBusy)
+            return;
+
+        moduleBusy = true;
+        try
+        {
+            if (!await FlushEditors())
+                return;
+
+            var modules = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in args.GetMultipleFiles(1000).Where(file =>
+                         Path.GetExtension(file.Name).Equals(".cs", StringComparison.OrdinalIgnoreCase)))
+            {
+                using var stream = file.OpenReadStream(400_004);
+                using var reader = new StreamReader(stream);
+                if (!modules.TryAdd(file.Name, await reader.ReadToEndAsync()))
+                    throw new InvalidOperationException($"В папке повторяется имя «{file.Name}».");
+            }
+
+            var result = Workspace.ImportDrafts(modules, sources.Revision);
+            if (result.Snapshot is { } updated)
+            {
+                sources = updated;
+                editorGeneration++;
+                tab = PlanTab;
+            }
+
+            ShowModuleResult(result.Saved ? "Файлы загружены в черновики. Пересоберите алгоритмы." : "Папка не загружена.",
+                result.Diagnostics, error: !result.Saved);
+        }
+        catch (Exception exception)
+        {
+            ShowModuleResult("Папка не загружена.", [exception.GetBaseException().Message], error: true);
+        }
+        finally
+        {
+            moduleBusy = false;
+        }
+    }
+
+    private void ShowModuleResult(string message, string[] diagnostics, bool error)
+    {
+        moduleMessage = message;
+        moduleDiagnostics = diagnostics;
+        moduleError = error;
+        StateHasChanged();
+    }
+
 
     private void AddModule()
     {
@@ -286,7 +449,7 @@
         var source = $"namespace DemoModules;\n\npublic static class @{className}\n{{\n}}\n";
         try
         {
-            var result = Workspace.SaveSource(name, source, sources.Revision, add: true);
+            var result = Workspace.SaveDraft(name, source, sources.Revision, add: true);
             if (result.Snapshot is not { } updated)
             {
                 newError = string.Join(Environment.NewLine, result.Diagnostics);

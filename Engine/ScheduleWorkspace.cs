@@ -7,7 +7,7 @@ namespace DevFest.Scheduling.Engine;
 
 public sealed record ScheduleSnapshot(long Revision, long OrderRevision, IReadOnlyList<Resource> Resources, IReadOnlyList<Operation> Operations);
 public sealed record OrderSnapshot(long Revision, IReadOnlyList<Order> Orders);
-public sealed record SourceSnapshot(long Revision, IReadOnlyDictionary<string, string> Modules);
+public sealed record SourceSnapshot(long Revision, IReadOnlyDictionary<string, string> Modules, bool HasDrafts);
 public sealed record SourceSaveResult(SourceSnapshot? Snapshot, string[] Diagnostics)
 {
     public bool Saved => Snapshot is not null;
@@ -87,27 +87,57 @@ public sealed class ScheduleWorkspace
             return SourceView();
     }
 
-    public SourceSaveResult SaveSource(string name, string source, long revision, bool add = false)
+    public SourceSaveResult SaveDraft(string name, string source, long revision, bool add = false)
     {
         lock (gate)
         {
             if (revision != state.SourceRevision)
-                return new(null, ["Модули изменены в другой вкладке. Скопируйте черновик и обновите страницу."]);
-            if (!Regex.IsMatch(name, @"\A[A-Za-z_][A-Za-z0-9_]{0,39}\.cs\z") || source.Length > 100_000)
+                return SourceConflict();
+            if (!ValidSource(name, source))
                 return new(null, ["Имя должно иметь вид Helper.cs. Размер исходника — до 100 000 символов."]);
-            if (add && state.Sources.Keys.Contains(name, StringComparer.OrdinalIgnoreCase))
+
+            var current = state.Drafts ?? state.Sources;
+            if (add && current.Keys.Contains(name, StringComparer.OrdinalIgnoreCase))
                 return new(null, ["Модуль с таким именем уже есть."]);
-            if (!add && !state.Sources.ContainsKey(name))
+            if (!add && !current.ContainsKey(name))
                 return new(null, ["Модуль не найден."]);
 
-            var sources = new Dictionary<string, string>(state.Sources) { [name] = source };
+            if (!current.TryGetValue(name, out var previous) || previous != source)
+                StoreDrafts(new(current) { [name] = source });
+            return new(SourceView(), []);
+        }
+    }
+
+    public SourceSaveResult ImportDrafts(IReadOnlyDictionary<string, string> modules, long revision)
+    {
+        lock (gate)
+        {
+            if (revision != state.SourceRevision)
+                return SourceConflict();
+            if (modules.Count == 0 || modules.Any(module => !ValidSource(module.Key, module.Value)))
+                return new(null, ["Нужны файлы .cs с именами вида Helper.cs и длиной до 100 000 символов."]);
+
+            StoreDrafts(new(modules));
+            return new(SourceView(), []);
+        }
+    }
+
+    public SourceSaveResult Rebuild(long revision)
+    {
+        lock (gate)
+        {
+            if (revision != state.SourceRevision)
+                return SourceConflict();
+
+            var sources = state.Drafts ?? state.Sources;
             var (assembly, diagnostics) = ModuleCompiler.Compile(sources);
             if (assembly is null)
                 return new(null, diagnostics);
 
             try
             {
-                Commit(state with { Sources = sources, SourceRevision = state.SourceRevision + 1 });
+                if (state.Drafts is not null)
+                    Commit(state with { Sources = sources, Drafts = null, SourceRevision = state.SourceRevision + 1 });
             }
             catch
             {
@@ -120,6 +150,19 @@ public sealed class ScheduleWorkspace
             previous.Unload();
             return new(SourceView(), diagnostics);
         }
+    }
+
+    private static SourceSaveResult SourceConflict() =>
+        new(null, ["Модули изменены в другой вкладке. Скопируйте черновик и обновите страницу."]);
+
+    private static bool ValidSource(string name, string source) =>
+        Regex.IsMatch(name, @"\A[A-Za-z_][A-Za-z0-9_]{0,39}\.cs\z") && source.Length <= 100_000;
+
+    private void StoreDrafts(Dictionary<string, string> drafts)
+    {
+        var matchesActive = drafts.Count == state.Sources.Count &&
+            drafts.All(draft => state.Sources.TryGetValue(draft.Key, out var source) && source == draft.Value);
+        Commit(state with { Drafts = matchesActive ? null : drafts, SourceRevision = state.SourceRevision + 1 });
     }
 
     public ScheduleSnapshot Clear(long revision) =>
@@ -150,7 +193,7 @@ public sealed class ScheduleWorkspace
 
     public ScheduleSnapshot Align(long revision) => ChangePlan(revision, plan =>
     {
-        var aligned = active.CreateAligner().Align(plan.Operations.ToArray(), CopyResources(plan.Resources));
+        var aligned = active.CreateAligner().Align(CopyOperations(plan.Operations), CopyResources(plan.Resources));
         return plan with { Operations = ValidateOperations(aligned, plan.Resources) };
     });
 
@@ -200,10 +243,14 @@ public sealed class ScheduleWorkspace
 
     private OrderSnapshot OrderView() => new(state.OrderRevision, state.Orders.ToArray());
 
-    private SourceSnapshot SourceView() => new(state.SourceRevision, new Dictionary<string, string>(state.Sources));
+    private SourceSnapshot SourceView() =>
+        new(state.SourceRevision, new Dictionary<string, string>(state.Drafts ?? state.Sources), state.Drafts is not null);
 
     private ScheduleSnapshot Snapshot() =>
-        new(state.PlanRevision, state.Plan.OrderRevision, CopyResources(state.Plan.Resources), state.Plan.Operations.ToArray());
+        new(state.PlanRevision, state.Plan.OrderRevision, CopyResources(state.Plan.Resources), CopyOperations(state.Plan.Operations));
+
+    private static Operation[] CopyOperations(IEnumerable<Operation> operations) =>
+        operations.Select(operation => operation with { Predecessors = operation.Predecessors?.ToArray() }).ToArray();
 
     private static Resource[] CopyResources(IEnumerable<Resource> resources) =>
         resources.Select(resource => resource with { Periods = resource.Periods.ToArray() }).ToArray();
@@ -299,16 +346,28 @@ public sealed class ScheduleWorkspace
 
         foreach (var order in plan.GroupBy(item => item.Order))
         {
+            var operations = order.ToDictionary(item => item.Id);
             Operation? previous = null;
             foreach (var item in order.OrderBy(item => item.Step))
             {
-                if (previous is not null && (previous.Step == item.Step || previous.End > item.Start))
-                    throw new InvalidOperationException($"Нарушен порядок шагов заказа «{order.Key}».");
+                if (previous?.Step == item.Step)
+                    throw new InvalidOperationException($"Шаги заказа «{order.Key}» должны иметь разные номера.");
+
+                IReadOnlyList<string> predecessors = item.Predecessors ?? (previous is null ? [] : [previous.Id]);
+                foreach (var id in predecessors)
+                {
+                    if (string.IsNullOrEmpty(id) || !operations.TryGetValue(id, out var prerequisite))
+                        throw new InvalidOperationException($"У операции «{item.Name}» неизвестный предшественник.");
+                    if (prerequisite.End > item.Start)
+                        throw new InvalidOperationException(
+                            $"Операция «{item.Name}» заказа «{order.Key}» должна ждать завершения «{prerequisite.Name}».");
+                }
+
                 previous = item;
             }
         }
 
-        return plan;
+        return CopyOperations(plan);
     }
 
     private static bool ValidLabel(string? value) =>
@@ -353,5 +412,5 @@ public sealed class ScheduleWorkspace
     private sealed record PlanData(long OrderRevision, Resource[] Resources, Operation[] Operations);
 
     private sealed record WorkspaceState(long Version, long PlanRevision, long SourceRevision, long OrderRevision,
-        PlanData Plan, Order[] Orders, Dictionary<string, string> Sources);
+        PlanData Plan, Order[] Orders, Dictionary<string, string> Sources, Dictionary<string, string>? Drafts = null);
 }

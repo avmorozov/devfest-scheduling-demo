@@ -20,21 +20,23 @@ public sealed class GenerateOperations : IOperationGenerator
         var plan = new List<Operation>();
         foreach (var order in orders.OrderBy(order => order.Priority))
         {
-            var earliest = 0;
-            var stepNumber = 0;
+            var placed = new Dictionary<string, Operation>();
             foreach (var step in BorschtTechnology.Build(order))
             {
                 var resource = resourceByWork[step.Work];
+                var predecessors = step.Predecessors.Select(key => placed[key]).ToArray();
+                var earliest = predecessors.Select(operation => operation.End).DefaultIfEmpty().Max();
                 var start = Reserve(available[resource.Id], earliest, step.Duration);
                 if (start < 0)
                     throw new InvalidOperationException(
                         $"Для операции «{step.Name}» заказа «{order.Id}» нет свободного места за трое суток.");
 
-                stepNumber++;
+                var stepNumber = placed.Count + 1;
                 var operation = new Operation(
-                    $"{order.Id}:{stepNumber}", order.Id, stepNumber, step.Name, resource.Id, start, step.Duration);
+                    $"{order.Id}:{stepNumber}", order.Id, stepNumber, step.Name, resource.Id, start, step.Duration,
+                    predecessors.Select(predecessor => predecessor.Id).ToArray());
+                placed.Add(step.Key, operation);
                 plan.Add(operation);
-                earliest = operation.End;
             }
         }
 

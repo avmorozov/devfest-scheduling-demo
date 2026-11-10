@@ -16,7 +16,7 @@ export function createTimeline(element, server, horizon, minutesPerDay) {
         zoomMin: 10 * minute,
         zoomMax: horizon * minute,
         snap: date => at(minutes(date)),
-        format: { minorLabels: date => formatTime(minutes(date), minutesPerDay) },
+        format: { minorLabels: (date, scale) => formatTick(minutes(date), scale, minutesPerDay) },
         showMajorLabels: false,
         showCurrentTime: false,
         stack: true,
@@ -78,6 +78,7 @@ export function renderPlan(element, plan, selectedId) {
         state.items.clear();
         state.groups.clear();
         state.groups.add(resources.map(resource => ({ id: resource.id, content: resourceLabel(resource, state.minutesPerDay) })));
+        state.items.add(resources.flatMap(resource => unavailablePeriods(resource, state.horizon)));
         state.items.add(operations.map(operation => ({
             id: operation.id,
             group: operation.resource,
@@ -95,18 +96,57 @@ export function renderPlan(element, plan, selectedId) {
     state.timeline.setSelection(selectedId ? [selectedId] : []);
 }
 
+function unavailablePeriods(resource, horizon) {
+    const items = [];
+    let availableEnd = 0;
+    const addGap = end => {
+        if (end <= availableEnd)
+            return;
+
+        items.push({
+            group: resource.id,
+            start: at(availableEnd),
+            end: at(end),
+            type: "background",
+            className: "resource-unavailable",
+            selectable: false,
+            editable: false
+        });
+    };
+
+    for (const period of resource.periods) {
+        if (period.capacity === 0)
+            continue;
+
+        addGap(period.start);
+        availableEnd = period.end;
+    }
+
+    addGap(horizon);
+    return items;
+}
+
 function label(text) {
     const span = document.createElement("span");
     span.textContent = text;
     return span;
 }
 
-function formatTime(value, minutesPerDay) {
-    const day = Math.floor(value / minutesPerDay) + 1;
+function formatClock(value, minutesPerDay) {
     const withinDay = value % minutesPerDay;
     const hour = String(Math.floor(withinDay / 60)).padStart(2, "0");
     const minute = String(withinDay % 60).padStart(2, "0");
-    return `Д${day} ${hour}:${minute}`;
+    return `${hour}:${minute}`;
+}
+
+function formatTime(value, minutesPerDay) {
+    return `Д${Math.floor(value / minutesPerDay) + 1} ${formatClock(value, minutesPerDay)}`;
+}
+
+function formatTick(value, scale, minutesPerDay) {
+    if (value % minutesPerDay === 0 || scale === "day" || scale === "weekday")
+        return `День ${Math.floor(value / minutesPerDay) + 1}`;
+    return formatClock(value, minutesPerDay);
 }
 
 function operationLabel(operation, minutesPerDay) {
@@ -126,7 +166,7 @@ function resourceLabel(resource, minutesPerDay) {
 
     const summary = label("Нет доступности");
     summary.className = "resource-capacity";
-    if (resource.periods.length > 0) {
+    if (resource.periods.some(period => period.capacity > 0)) {
         const capacities = resource.periods.map(period => period.capacity);
         const minimum = Math.min(...capacities);
         const maximum = Math.max(...capacities);
