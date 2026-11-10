@@ -37,6 +37,13 @@
                 </div>
             </details>
         </div>
+        <div class="stats" role="group" aria-label="Сводка плана">
+            <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
+            <div>
+                <span>Общее завершение</span>
+                <strong>@(plan.Operations.Count == 0 ? "—" : PlanTime(plan.Operations.Max(operation => operation.End)).ToString("dd.MM 'в' HH:mm"))</strong>
+            </div>
+        </div>
     </div>
 </header>
 
@@ -164,15 +171,7 @@
             </section>
         </FluentTab>
     </FluentTabs>
-    <aside class="workbench-aside" aria-label="Сводка и предупреждения">
-        <FluentCard Class="surface metrics-card" Appearance="CardAppearance.Outline">
-            <h2>Метрики плана</h2>
-            <div class="stats" role="group" aria-label="Сводка плана">
-                <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
-                <div><span>Ресурсы</span><strong>@plan.Resources.Count</strong></div>
-                <div><span>Завершение</span><strong>@(plan.Operations.Count == 0 ? "—" : FormatPlanTime(plan.Operations.Max(o => o.End)))</strong></div>
-            </div>
-        </FluentCard>
+    <aside class="workbench-aside" aria-label="Предупреждения">
         <div class="side-notices" aria-live="polite">
             @if (planMessage is not null)
             {
@@ -236,7 +235,7 @@
         while (orderDrafts.Any(draft => string.Equals(draft.Id, number.ToString(), StringComparison.OrdinalIgnoreCase)))
             number++;
 
-        orderDrafts.Add(new(new Order(number.ToString(), 12, orderDrafts.Count + 1)));
+        orderDrafts.Add(new(new Order(number.ToString(), 12, orderDrafts.Count + 1, ScheduleWorkspace.DefaultDeadline())));
         SaveOrders();
     }
 

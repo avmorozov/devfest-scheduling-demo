@@ -19,11 +19,11 @@ public static class BorschtTechnology
         var burners = resources.Where(resource => resource.Kind == "burner").Select(resource => resource.Id).ToArray();
         var vegetables = new (string Key, string Name, int PortionsPerMinute)[]
         {
-            ("beet", "Нарезка свёклы", 4),
-            ("cabbage", "Нарезка капусты", 5),
-            ("potatoes", "Нарезка картофеля", 4),
-            ("carrot", "Нарезка моркови", 6),
-            ("onion", "Нарезка лука", 8)
+            ("beet", "🫜 Нарезка свёклы", 4),
+            ("cabbage", "🥬 Нарезка капусты", 5),
+            ("potatoes", "🥔 Нарезка картофеля", 4),
+            ("carrot", "🥕 Нарезка моркови", 6),
+            ("onion", "🧅 Нарезка лука", 8)
         };
 
         foreach (var vegetable in vegetables)
@@ -37,9 +37,9 @@ public static class BorschtTechnology
             var batch = Math.Min(remaining, PortionsPerPot);
             var key = $"boil-{batches.Count + 1}";
             batches.Add(key);
-            yield return new(key, $"Варка {batch}", burners, BoilingMinutes, prepared);
+            yield return new(key, $"🍲 Варка {batch}", burners, BoilingMinutes, prepared);
         }
 
-        yield return new("portion", "Розлив", cooks, 3 + (order.Portions - 1) / 8, batches);
+        yield return new("portion", "🥣 Розлив", cooks, 3 + (order.Portions - 1) / 8, batches);
     }
 }

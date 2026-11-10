@@ -20,8 +20,16 @@ public sealed class ScheduleWorkspace
     private WorkspaceState state;
     private CompiledModules active;
 
-    public DateOnly StartDate { get; } = DateOnly.FromDateTime(
-        TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "Europe/Astrakhan").DateTime);
+    public DateOnly StartDate { get; } = DateOnly.FromDateTime(LocalNow());
+
+    private static DateTime LocalNow() =>
+        TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "Europe/Astrakhan").DateTime;
+
+    internal static DateTime DefaultDeadline()
+    {
+        var tomorrow = LocalNow().AddDays(1);
+        return new DateTime(tomorrow.Year, tomorrow.Month, tomorrow.Day, tomorrow.Hour, tomorrow.Minute, 0);
+    }
 
     public ScheduleWorkspace(IWebHostEnvironment environment, IConfiguration configuration)
     {
@@ -50,7 +58,8 @@ public sealed class ScheduleWorkspace
         active = assembly ?? throw new InvalidDataException(
             $"Не удалось загрузить рабочие модули. {string.Join(Environment.NewLine, diagnostics)}");
 
-        Order[] initialOrders = [new("1", 12, 1), new("2", 18, 2), new("3", 30, 3)];
+        var deadline = DefaultDeadline();
+        Order[] initialOrders = [new("1", 12, 1, deadline), new("2", 18, 2, deadline), new("3", 30, 3, deadline)];
         state = saved ?? new(0, 0, 0, 0, BuildPlan(initialOrders, 0), initialOrders, sources);
         if (saved is null)
         {

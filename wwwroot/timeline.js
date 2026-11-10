@@ -155,14 +155,11 @@ function drawArrows(state) {
             const x2 = target.left - originX;
             const y1 = source.top - originY + source.height / 2;
             const y2 = target.top - originY + target.height / 2;
-            if (x2 - x1 >= 14) {
-                const bend = (x1 + x2) / 2;
-                paths.push(`M ${x1} ${y1} H ${bend} V ${y2} H ${x2}`);
-            } else {
-                const bend = Math.abs(y1 - y2) >= 12 ? (y1 + y2) / 2
-                    : Math.max(2, Math.min(source.top, target.top) - originY - 6);
-                paths.push(`M ${x1} ${y1} h 6 V ${bend} H ${x2 - 6} V ${y2} H ${x2}`);
-            }
+            const stub = 8;
+            const bendY = Math.abs(y1 - y2) >= 16
+                ? (y1 + y2) / 2
+                : Math.max(2, Math.min(source.top, target.top) - originY - 7);
+            paths.push(`M ${x1} ${y1} h ${stub} V ${bendY} H ${x2 - stub} V ${y2} H ${x2}`);
 
             paths.push(`M ${x2 - 5} ${y2 - 3} L ${x2} ${y2} L ${x2 - 5} ${y2 + 3}`);
         }
@@ -229,7 +226,8 @@ function formatTick(date, scale) {
 
 function operationLabel(operation, at) {
     const order = /^\d+$/.test(operation.order) ? `№${operation.order}` : operation.order;
-    const text = `${order} · ${operation.name}`;
+    const parts = /^(\p{Extended_Pictographic}\uFE0F?)\s+(.+)$/u.exec(operation.name);
+    const text = parts ? `${parts[1]} ${order} · ${parts[2]}` : `${order} · ${operation.name}`;
     const content = label(text);
     content.dataset.operationId = operation.id;
     const start = formatTime(at(operation.start));
