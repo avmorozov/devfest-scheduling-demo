@@ -62,7 +62,7 @@
                         </div>
                     }
                     <footer class="chart-footer">
-                        <span>Перетащите блок для переноса. Потяните за край для изменения длительности.</span>
+                        <span>Перетащите блок или потяните за край. Ручные правки отмечены штриховкой до выравнивания.</span>
                     </footer>
                 </FluentCard>
 
@@ -171,8 +171,26 @@
             </section>
         </FluentTab>
     </FluentTabs>
-    <aside class="workbench-aside" aria-label="Предупреждения">
+    <aside class="workbench-aside" aria-labelledby="warnings-title">
+        <h2 id="warnings-title">Предупреждения</h2>
         <div class="side-notices" aria-live="polite">
+            @if (planMessage is null && orderError is null && moduleMessage is null && plan.PendingOperations.Count == 0)
+            {
+                <div class="no-warnings">
+                    <span class="no-warnings-icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                            <path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <strong>Нарушений нет</strong>
+                </div>
+            }
+            @if (plan.PendingOperations.Count > 0)
+            {
+                <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">
+                    Есть ручные правки. Выровняйте заказы, чтобы пересчитать план.
+                </FluentMessageBar>
+            }
             @if (planMessage is not null)
             {
                 <FluentMessageBar @key="planWarningId" Intent="MessageBarIntent.Warning" AllowDismiss="true">@planMessage</FluentMessageBar>
@@ -361,7 +379,7 @@
     {
         var accepted = UpdatePlan(
             () => Workspace.Edit(edit.Revision, edit.Id, edit.Resource, edit.Start, edit.Duration),
-            "Операция сохранена.");
+            "Правка принята.");
         StateHasChanged();
         return Task.FromResult(accepted);
     }

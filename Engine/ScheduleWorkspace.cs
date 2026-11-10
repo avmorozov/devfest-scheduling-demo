@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 
 namespace DevFest.Scheduling.Engine;
 
-public sealed record ScheduleSnapshot(long Revision, long OrderRevision, IReadOnlyList<Resource> Resources, IReadOnlyList<Operation> Operations);
+public sealed record ScheduleSnapshot(long Revision, long OrderRevision, IReadOnlyList<Resource> Resources, IReadOnlyList<Operation> Operations, IReadOnlyList<string> PendingOperations);
 public sealed record OrderSnapshot(long Revision, IReadOnlyList<Order> Orders);
 public sealed record SourceSnapshot(long Revision, IReadOnlyDictionary<string, string> Modules, bool HasDrafts);
 public sealed record SourceSaveResult(SourceSnapshot? Snapshot, string[] Diagnostics)
@@ -209,7 +209,7 @@ public sealed class ScheduleWorkspace
     public ScheduleSnapshot Align(long revision) => ChangePlan(revision, plan =>
     {
         var aligned = active.CreateAligner().Align(CopyOperations(plan.Operations), CopyResources(plan.Resources));
-        return plan with { Operations = ValidateOperations(aligned, plan.Resources) };
+        return plan with { Operations = ValidateOperations(aligned, plan.Resources), PendingOperations = null };
     });
 
     public ScheduleSnapshot Edit(long revision, string id, string resource, int start, int duration) =>
@@ -217,20 +217,26 @@ public sealed class ScheduleWorkspace
         {
             var current = plan.Operations.FirstOrDefault(operation => operation.Id == id)
                 ?? throw new InvalidOperationException("Операция больше не существует.");
+            var destination = plan.Resources.FirstOrDefault(item => item.Id == resource)
+                ?? throw new InvalidOperationException("Ресурс для переноса больше не существует.");
             if (resource != current.Resource && current.AllowedResources is null)
             {
                 var origin = plan.Resources.First(item => item.Id == current.Resource);
-                var destination = plan.Resources.FirstOrDefault(item => item.Id == resource)
-                    ?? throw new InvalidOperationException("Ресурс для переноса больше не существует.");
                 if (string.IsNullOrWhiteSpace(origin.Kind) || origin.Kind != destination.Kind)
                     throw new InvalidOperationException(
                         $"Операцию «{current.Name}» нельзя перенести на ресурс «{destination.Name}». Выберите ресурс того же вида.");
             }
 
-            var edited = plan.Operations.Select(operation => operation.Id == id
-                ? operation with { Resource = resource, Start = start, Duration = duration }
-                : operation).ToArray();
-            return plan with { Operations = ValidateOperations(edited, plan.Resources) };
+            var changed = current with { Resource = resource, Start = start, Duration = duration };
+            ValidatePlacement(changed, destination.Name);
+            if (changed == current)
+                return plan;
+
+            return plan with
+            {
+                Operations = plan.Operations.Select(operation => operation.Id == id ? changed : operation).ToArray(),
+                PendingOperations = (plan.PendingOperations ?? []).Append(id).Distinct().ToArray()
+            };
         });
 
     private PlanData BuildPlan(Order[] orders, long orderRevision)
@@ -271,7 +277,8 @@ public sealed class ScheduleWorkspace
         new(state.SourceRevision, new Dictionary<string, string>(state.Drafts ?? state.Sources), state.Drafts is not null);
 
     private ScheduleSnapshot Snapshot() =>
-        new(state.PlanRevision, state.Plan.OrderRevision, CopyResources(state.Plan.Resources), CopyOperations(state.Plan.Operations));
+        new(state.PlanRevision, state.Plan.OrderRevision, CopyResources(state.Plan.Resources),
+            CopyOperations(state.Plan.Operations), state.Plan.PendingOperations?.ToArray() ?? []);
 
     private static Operation[] CopyOperations(IEnumerable<Operation> operations) =>
         operations.Select(operation => operation with
@@ -358,13 +365,9 @@ public sealed class ScheduleWorkspace
                 throw new InvalidOperationException("У операции должны быть ID, заказ, шаг, название и ресурс.");
             if (!ids.Add(item.Id))
                 throw new InvalidOperationException("Идентификаторы операций должны быть уникальными.");
-            if (item.Start is < 0 or >= ScheduleHorizon.Minutes || item.Duration < 1 ||
-                item.Duration > ScheduleHorizon.Minutes - item.Start)
-                throw new InvalidOperationException("Операция должна длиться хотя бы минуту и помещаться в пределах трёх суток.");
             if (!capacityByResource.TryGetValue(item.Resource, out var resource))
                 throw new InvalidOperationException($"Ресурс «{item.Resource}» для операции «{item.Name}» не найден.");
-            if (item.AllowedResources is { } allowed && !allowed.Contains(item.Resource, StringComparer.Ordinal))
-                throw new InvalidOperationException($"Ресурс «{resource.Name}» не подходит для операции «{item.Name}».");
+            ValidatePlacement(item, resource.Name);
 
             for (var minute = item.Start; minute < item.End; minute++)
             {
@@ -398,6 +401,15 @@ public sealed class ScheduleWorkspace
         }
 
         return CopyOperations(plan);
+    }
+
+    private static void ValidatePlacement(Operation operation, string resourceName)
+    {
+        if (operation.Start is < 0 or >= ScheduleHorizon.Minutes || operation.Duration < 1 ||
+            operation.Duration > ScheduleHorizon.Minutes - operation.Start)
+            throw new InvalidOperationException("Операция должна длиться хотя бы минуту и помещаться в пределах трёх суток.");
+        if (operation.AllowedResources is { } allowed && !allowed.Contains(operation.Resource, StringComparer.Ordinal))
+            throw new InvalidOperationException($"Ресурс «{resourceName}» не подходит для операции «{operation.Name}».");
     }
 
     private static bool ValidLabel(string? value) =>
@@ -439,7 +451,8 @@ public sealed class ScheduleWorkspace
         });
     }
 
-    private sealed record PlanData(long OrderRevision, Resource[] Resources, Operation[] Operations);
+    private sealed record PlanData(long OrderRevision, Resource[] Resources, Operation[] Operations,
+        string[]? PendingOperations = null);
 
     private sealed record WorkspaceState(long Version, long PlanRevision, long SourceRevision, long OrderRevision,
         PlanData Plan, Order[] Orders, Dictionary<string, string> Sources, Dictionary<string, string>? Drafts = null);

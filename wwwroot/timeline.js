@@ -84,6 +84,7 @@ export function renderPlan(element, plan, selectedId) {
 
     if (state.revision !== plan.revision) {
         const operations = plan.operations;
+        const pending = new Set(plan.pendingOperations);
         const orders = [...new Set(operations.map(operation => operation.order))].sort();
         const resources = [...plan.resources]
             .sort((first, second) => first.name.localeCompare(second.name, "ru", { numeric: true }));
@@ -98,7 +99,7 @@ export function renderPlan(element, plan, selectedId) {
             start: state.at(operation.start),
             end: state.at(operation.start + operation.duration),
             content: operationLabel(operation, state.at),
-            className: `order-${orders.indexOf(operation.order) % 5}`,
+            className: `order-${orders.indexOf(operation.order) % 5}${pending.has(operation.id) ? " pending-operation" : ""}`,
             type: "range"
         })));
 
@@ -226,8 +227,7 @@ function formatTick(date, scale) {
 
 function operationLabel(operation, at) {
     const order = /^\d+$/.test(operation.order) ? `№${operation.order}` : operation.order;
-    const parts = /^(\p{Extended_Pictographic}\uFE0F?)\s+(.+)$/u.exec(operation.name);
-    const text = parts ? `${parts[1]} ${order} · ${parts[2]}` : `${order} · ${operation.name}`;
+    const text = `${order} · ${operation.name}`;
     const content = label(text);
     content.dataset.operationId = operation.id;
     const start = formatTime(at(operation.start));

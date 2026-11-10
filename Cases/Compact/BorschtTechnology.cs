@@ -11,7 +11,7 @@ public sealed record TechnologyStep(
 public static class BorschtTechnology
 {
     private const int PortionsPerPot = 20;
-    private const int BoilingMinutes = 40;
+    private const int BoilingMinutes = 50;
 
     public static IEnumerable<TechnologyStep> Build(Order order, IReadOnlyList<Resource> resources)
     {
