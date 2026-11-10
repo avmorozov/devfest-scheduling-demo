@@ -8,47 +8,38 @@
     <div class="shell appbar-inner">
         <div class="identity">
             <img src="@Assets["favicon.svg"]" width="36" height="36" alt="" />
-            <div>
-                <div class="product-name">Кухня расписаний</div>
-                <div class="product-caption">DevFest · Демо планирования</div>
-            </div>
+            <h1 class="product-name">Кухня расписаний</h1>
+        </div>
+        <div class="stats" role="group" aria-label="Сводка плана">
+            <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
+            <div><span>Ресурсы</span><strong>@plan.Resources.Count</strong></div>
+            <div><span>Завершение</span><strong>@(plan.Operations.Count == 0 ? "—" : FormatFinish(plan.Operations.Max(o => o.End)))</strong></div>
+        </div>
+        <div class="actions plan-actions" role="group" aria-label="Действия с планом">
+            <FluentButton Appearance="ButtonAppearance.Primary" role="button" OnClick="Generate"><span class="button-icon icon-play" aria-hidden="true"></span>Построить план</FluentButton>
+            <FluentButton Appearance="ButtonAppearance.Outline" role="button" OnClick="Align" Disabled="@(plan.Operations.Count == 0)"><span class="button-icon icon-align" aria-hidden="true"></span>Выровнять заказы</FluentButton>
+            <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="Clear" Disabled="@(plan.Operations.Count == 0 && plan.Resources.Count == 0)"><span class="button-icon icon-clear" aria-hidden="true"></span>Очистить план</FluentButton>
         </div>
     </div>
+    @if (planMessage is not null)
+    {
+        <div class="shell plan-status" role="status">
+            @if (planError)
+            {
+                <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">@planMessage</FluentMessageBar>
+            }
+            else
+            {
+                <span class="status-dot" aria-hidden="true"></span><span>@planMessage</span>
+            }
+        </div>
+    }
 </header>
 
 <main class="shell workbench">
     <FluentTabs @bind-ActiveTabId="tab" Class="workspace-tabs" aria-label="Разделы демо">
         <FluentTab Id="@PlanTab" Header="Тестовый стенд">
-            <section aria-labelledby="plan-title">
-                <header class="page-heading">
-                    <div class="plan-heading">
-                        <h1 id="plan-title">Тестовый стенд</h1>
-                        <div class="stats" aria-label="Сводка плана">
-                            <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
-                            <div><span>Ресурсы</span><strong>@plan.Resources.Count</strong></div>
-                            <div><span>Завершение</span><strong>@(plan.Operations.Count == 0 ? "—" : FormatFinish(plan.Operations.Max(o => o.End)))</strong></div>
-                        </div>
-                    </div>
-                    <div class="actions plan-actions">
-                        <FluentButton Appearance="ButtonAppearance.Primary" role="button" OnClick="Generate"><span class="button-icon icon-play" aria-hidden="true"></span>Построить новый план</FluentButton>
-                        <FluentButton Appearance="ButtonAppearance.Outline" role="button" OnClick="Align" Disabled="@(plan.Operations.Count == 0)"><span class="button-icon icon-align" aria-hidden="true"></span>Выровнять заказы</FluentButton>
-                        <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="Clear" Disabled="@(plan.Operations.Count == 0)"><span class="button-icon icon-clear" aria-hidden="true"></span>Очистить план</FluentButton>
-                    </div>
-                    @if (planMessage is not null)
-                    {
-                        <div class="plan-status" role="status">
-                            @if (planError)
-                            {
-                                <FluentMessageBar Intent="MessageBarIntent.Error" AllowDismiss="false">@planMessage</FluentMessageBar>
-                            }
-                            else
-                            {
-                                <span class="status-dot" aria-hidden="true"></span><span>@planMessage</span>
-                            }
-                        </div>
-                    }
-                </header>
-
+            <section aria-label="План и заказы">
                 <FluentCard Class="surface chart-card" Appearance="CardAppearance.Outline">
                     <ScheduleTimeline Plan="plan" Visible="@(tab == PlanTab)"
                                       SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
@@ -125,11 +116,7 @@
         }
 
         <FluentTab Id="@NewTab" Header="+ Модуль">
-            <section aria-labelledby="new-module-title">
-                <div class="page-heading">
-                    <h1 id="new-module-title">Новый модуль</h1>
-                    <p>Добавьте вспомогательный класс для генерации ресурсов, операций и выравнивания.</p>
-                </div>
+            <section aria-label="Новый модуль">
                 <FluentCard Class="surface new-module" Appearance="CardAppearance.Outline">
                     <form class="actions new-module-form" @onsubmit="AddModule" @onsubmit:preventDefault>
                         <label class="module-name-field">Имя файла

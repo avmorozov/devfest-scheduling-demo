@@ -3,17 +3,11 @@
 @inject IJSRuntime JS
 
 <section hidden="@(!Visible)" aria-label="@Title">
-    <header class="page-heading editor-heading">
-        <div>
-            <h1>@Title</h1>
-            <p>Изменения вступают в силу после успешной сборки.</p>
-        </div>
-        <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@(!ready || saving)" OnClick="Save" role="button"><span class="button-icon icon-save" aria-hidden="true"></span>Сохранить модуль</FluentButton>
-    </header>
     <FluentCard Class="surface editor-card" Appearance="CardAppearance.Outline">
-        <div class="editor-file">
+        <header class="editor-file">
             <span>@Name</span>
-        </div>
+            <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@(!ready || saving)" OnClick="Save" role="button"><span class="button-icon icon-save" aria-hidden="true"></span>Сохранить модуль</FluentButton>
+        </header>
         <div class="editor" @ref="container"></div>
     </FluentCard>
     <div class="module-status" role="status">
