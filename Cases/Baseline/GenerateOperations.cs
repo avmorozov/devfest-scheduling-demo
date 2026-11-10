@@ -11,7 +11,7 @@ public sealed class GenerateOperations : IOperationGenerator
     {
         var parking = new ResourceParking(resources);
         var plan = new List<Operation>();
-        foreach (var order in orders.OrderBy(order => order.Priority))
+        foreach (var order in orders.OrderBy(order => order.Deadline ?? System.DateTime.MaxValue).ThenBy(order => order.Priority))
         {
             var placed = new Dictionary<string, Operation>();
             foreach (var step in BorschtTechnology.Build(order, resources))

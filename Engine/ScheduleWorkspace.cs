@@ -25,11 +25,8 @@ public sealed class ScheduleWorkspace
     private static DateTime LocalNow() =>
         TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "Europe/Astrakhan").DateTime;
 
-    internal static DateTime DefaultDeadline()
-    {
-        var tomorrow = LocalNow().AddDays(1);
-        return new DateTime(tomorrow.Year, tomorrow.Month, tomorrow.Day, tomorrow.Hour, tomorrow.Minute, 0);
-    }
+    internal DateTime RandomDeadline() =>
+        StartDate.ToDateTime(TimeOnly.MinValue).AddMinutes(Random.Shared.Next(ScheduleHorizon.Minutes));
 
     public ScheduleWorkspace(IWebHostEnvironment environment, IConfiguration configuration)
     {
@@ -58,8 +55,7 @@ public sealed class ScheduleWorkspace
         active = assembly ?? throw new InvalidDataException(
             $"Не удалось загрузить рабочие модули. {string.Join(Environment.NewLine, diagnostics)}");
 
-        var deadline = DefaultDeadline();
-        Order[] initialOrders = [new("1", 12, 1, deadline), new("2", 18, 2, deadline), new("3", 30, 3, deadline)];
+        Order[] initialOrders = [new("1", 12, 1, RandomDeadline()), new("2", 18, 2, RandomDeadline()), new("3", 30, 3, RandomDeadline())];
         state = saved ?? new(0, 0, 0, 0, BuildPlan(initialOrders, 0), initialOrders, sources);
         if (saved is null)
         {
@@ -342,6 +338,22 @@ public sealed class ScheduleWorkspace
         }
 
         return resources.ToArray();
+    }
+
+    internal static string? FindPlanViolation(ScheduleSnapshot plan)
+    {
+        if (plan.PendingOperations.Count == 0)
+            return null;
+
+        try
+        {
+            ValidateOperations(plan.Operations, plan.Resources);
+            return null;
+        }
+        catch (InvalidOperationException exception)
+        {
+            return exception.Message;
+        }
     }
 
     private static Operation[] ValidateOperations(IReadOnlyList<Operation>? candidate, IReadOnlyList<Resource> resources)

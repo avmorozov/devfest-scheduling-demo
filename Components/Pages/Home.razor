@@ -7,6 +7,15 @@
 
 <PageTitle>Кухня расписаний · DevFest</PageTitle>
 
+@{
+    var orderTimes = plan.Operations.GroupBy(operation => operation.Order)
+        .ToDictionary(group => group.Key, group => (Start: group.Min(operation => operation.Start), End: group.Max(operation => operation.End)));
+    var lateOrders = orderDrafts.Where(draft => orderTimes.TryGetValue(draft.Id, out var time)
+        && ParseDeadline(draft.Deadline) is { } deadline && PlanTime(time.End) > deadline)
+        .Select(draft => draft.Id).ToHashSet();
+    var violation = ScheduleWorkspace.FindPlanViolation(plan);
+}
+
 <header class="appbar">
     <div class="shell appbar-inner">
         <div class="identity">
@@ -35,11 +44,23 @@
                         Загрузить из папки
                         <InputFile OnChange="ImportFolder" webkitdirectory="" multiple="multiple" disabled="@moduleBusy" aria-label="Загрузить исходники из папки" title="Соберёт файлы C# из папки и заменит активные модули" />
                     </label>
+                    @if (moduleMessage is not null)
+                    {
+                        <FluentMessageBar Intent="@(moduleError ? MessageBarIntent.Error : MessageBarIntent.Warning)" AllowDismiss="false">@moduleMessage</FluentMessageBar>
+                        @if (moduleDiagnostics.Length > 0)
+                        {
+                            <pre class="diagnostics">@string.Join(Environment.NewLine, moduleDiagnostics)</pre>
+                        }
+                    }
                 </div>
             </details>
         </div>
         <div class="stats" role="group" aria-label="Сводка плана">
             <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
+            <div><span>Просрочено заказов</span><strong>@lateOrders.Count</strong></div>
+            <div title="Паузы между первой и последней варкой каждого дня, когда доступны конфорки и ни одна из них не занята">
+                <span>Простой конфорок</span><strong>@ScheduleMetrics.BurnerIdleMinutes(plan) мин</strong>
+            </div>
             <div>
                 <span>Общее завершение</span>
                 <strong>@(plan.Operations.Count == 0 ? "—" : PlanTime(plan.Operations.Max(operation => operation.End)).ToString("dd.MM 'в' HH:mm"))</strong>
@@ -64,6 +85,10 @@
                     }
                     <footer class="chart-footer">
                         <span>Перетащите блок или потяните за край. Ручные правки отмечены штриховкой до выравнивания.</span>
+                        @if (plan.PendingOperations.Count > 0)
+                        {
+                            <span role="status">@(alignmentDelay is not null ? "Пересчитываем план…" : "Есть невыравненные правки.")</span>
+                        }
                     </footer>
                 </FluentCard>
 
@@ -78,8 +103,6 @@
                     }
                     else
                     {
-                        var orderTimes = plan.Operations.GroupBy(operation => operation.Order)
-                            .ToDictionary(group => group.Key, group => (Start: group.Min(operation => operation.Start), End: group.Max(operation => operation.End)));
                         <div class="order-table-scroll">
                             <table class="order-table">
                                 <thead>
@@ -97,7 +120,7 @@
                                     @foreach (var draft in orderDrafts)
                                     {
                                         var hasTime = orderTimes.TryGetValue(draft.Id, out var time);
-                                        var late = hasTime && ParseDeadline(draft.Deadline) is { } deadline && PlanTime(time.End) > deadline;
+                                        var late = lateOrders.Contains(draft.Id);
                                         <tr @key="draft" class="@($"{(draggedOrder == draft ? "dragging" : "")} {(late ? "late-order" : "")}")"
                                             @ondragover:preventDefault @ondrop="() => DropOrder(draft)">
                                             <td>
@@ -137,6 +160,10 @@
                             </table>
                         </div>
                     }
+                    @if (orderError is not null)
+                    {
+                        <p class="order-message" role="alert">@orderError</p>
+                    }
                     @if (orderList.Revision != plan.OrderRevision)
                     {
                         <p class="order-message" role="status">Заказы обновлены. Постройте план заново.</p>
@@ -175,7 +202,7 @@
     <aside class="workbench-aside" aria-labelledby="warnings-title">
         <h2 id="warnings-title">Предупреждения</h2>
         <div class="side-notices" aria-live="polite">
-            @if (planMessage is null && orderError is null && moduleMessage is null && plan.PendingOperations.Count == 0)
+            @if (violation is null && lateOrders.Count == 0)
             {
                 <div class="no-warnings">
                     <span class="no-warnings-icon" aria-hidden="true">
@@ -186,29 +213,15 @@
                     <strong>Нарушений нет</strong>
                 </div>
             }
-            @if (plan.PendingOperations.Count > 0)
+            @if (violation is not null)
+            {
+                <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">@violation</FluentMessageBar>
+            }
+            @if (lateOrders.Count > 0)
             {
                 <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">
-                    @(alignmentDelay is not null
-                        ? "Ручные правки приняты. Пересчитываем план…"
-                        : "Есть ручные правки. Выровняйте заказы, чтобы пересчитать план.")
+                    Завершение позже дедлайна. Заказов с нарушением: @lateOrders.Count.
                 </FluentMessageBar>
-            }
-            @if (planMessage is not null)
-            {
-                <FluentMessageBar @key="planWarningId" Intent="MessageBarIntent.Warning" AllowDismiss="true">@planMessage</FluentMessageBar>
-            }
-            @if (orderError is not null)
-            {
-                <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">@orderError</FluentMessageBar>
-            }
-            @if (moduleMessage is not null)
-            {
-                <FluentMessageBar Intent="@(moduleError ? MessageBarIntent.Error : MessageBarIntent.Warning)" AllowDismiss="false">@moduleMessage</FluentMessageBar>
-                @if (moduleDiagnostics.Length > 0)
-                {
-                    <pre class="diagnostics">@string.Join(Environment.NewLine, moduleDiagnostics)</pre>
-                }
             }
         </div>
     </aside>
@@ -221,7 +234,6 @@
     private ScheduleSnapshot plan = default!;
     private SourceSnapshot sources = default!;
     private string? selectedId;
-    private string? planMessage;
     private CancellationTokenSource? alignmentDelay;
     private OrderSnapshot orderList = default!;
     private List<OrderDraft> orderDrafts = [];
@@ -232,7 +244,6 @@
     private bool moduleError;
     private bool moduleBusy;
     private int editorGeneration;
-    private int planWarningId;
     private string newName = "";
     private string? newError;
 
@@ -258,7 +269,7 @@
             number++;
 
         var portions = Random.Shared.Next(4, 101);
-        orderDrafts.Add(new(new Order(number.ToString(), portions, orderDrafts.Count + 1, ScheduleWorkspace.DefaultDeadline())));
+        orderDrafts.Add(new(new Order(number.ToString(), portions, orderDrafts.Count + 1, Workspace.RandomDeadline())));
         SaveOrders();
     }
 
@@ -361,12 +372,10 @@
         {
             plan = Workspace.ReadPlan();
             SelectOperation(selectedId);
-            planMessage = exception.GetBaseException().Message;
-            planWarningId++;
+            ShowToast(exception.GetBaseException().Message, ToastIntent.Warning);
             return false;
         }
 
-        planMessage = null;
         if (message is not null)
             ShowToast(message);
         return true;
@@ -532,8 +541,7 @@
 
     private void ShowModuleResult(string message, string[] diagnostics, bool error)
     {
-        if (!error)
-            ShowToast(message);
+        ShowToast(message, error ? ToastIntent.Error : ToastIntent.Success);
 
         moduleMessage = error ? message : diagnostics.Length > 0 ? "Диагностика компиляции" : null;
         moduleDiagnostics = diagnostics;
@@ -541,11 +549,11 @@
         StateHasChanged();
     }
 
-    private void ShowToast(string message) =>
+    private void ShowToast(string message, ToastIntent intent = ToastIntent.Success) =>
         _ = Notifications.ShowToastAsync(new ToastOptions
         {
             Title = message,
-            Intent = ToastIntent.Success,
+            Intent = intent,
             Position = ToastPosition.BottomEnd,
             Lifetime = TimeSpan.FromSeconds(4),
             PauseOnHover = false,
