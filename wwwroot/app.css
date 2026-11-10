@@ -194,6 +194,14 @@ h1:focus { outline: none; }
     pointer-events: none;
     overflow: hidden;
 }
+.timeline .vis-item.vis-background.burner-idle-partial {
+    background: linear-gradient(to bottom,
+        color-mix(in srgb, light-dark(#c28a23, #f5c66e) calc(var(--idle-density) * 75% + 15%), transparent) 0 6px,
+        transparent 6px);
+    border: 0;
+    color: light-dark(#715414, #e5c98d);
+}
+.timeline .vis-item.vis-background.burner-idle-partial .vis-item-content { padding-top: 7px; }
 .timeline .vis-item.vis-selected {
     background: var(--order-fill);
     border-color: #175ba5;

@@ -179,6 +179,7 @@ function drawArrows(state) {
 function idleBackground(resource, periods, at) {
     const items = [];
     for (const gap of periods) {
+        const fullyIdle = gap.free === gap.capacity;
         for (const available of resource.periods) {
             const start = Math.max(gap.start, available.start);
             const end = Math.min(gap.end, available.end);
@@ -189,8 +190,9 @@ function idleBackground(resource, periods, at) {
                 start: at(start),
                 end: at(end),
                 type: "background",
-                content: label(`Простой · ${end - start} мин`),
-                className: "burner-idle",
+                content: label(fullyIdle ? `Простой · ${end - start} мин` : `Свободно ${gap.free} из ${gap.capacity}`),
+                className: fullyIdle ? "burner-idle" : "burner-idle burner-idle-partial",
+                style: fullyIdle ? "" : `--idle-density: ${gap.free / gap.capacity}`,
                 selectable: false,
                 editable: false
             });

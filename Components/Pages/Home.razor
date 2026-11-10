@@ -51,8 +51,9 @@
         <div class="stats" role="group" aria-label="Сводка плана">
             <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
             <div><span>Просрочено заказов</span><strong>@lateOrders.Count</strong></div>
-            <div title="Паузы между первой и последней варкой каждого дня, когда доступны конфорки и ни одна из них не занята">
-                <span>Простой конфорок</span><strong>@(burnerIdlePeriods.Sum(period => period.End - period.Start)) мин</strong>
+            <div title="Сумма свободной ёмкости между первой и последней варкой каждого дня. Две свободные конфорки за десять минут дают двадцать конфорка-минут.">
+                <span>Простой конфорок</span><strong>@burnerIdleCapacityMinutes конф.-мин</strong>
+                <span>Все свободны: @burnerFullyIdleMinutes мин</span>
             </div>
             <div title="Доля занятой ёмкости между первой и последней варкой каждого дня">
                 <span>Загрузка конфорок</span><strong>@FormatUtilization(burnerUtilization)</strong>
@@ -240,6 +241,8 @@
     private Dictionary<string, (int Start, int End)> orderTimes = [];
     private Dictionary<string, DateTime> lateOrders = [];
     private IReadOnlyList<IdlePeriod> burnerIdlePeriods = [];
+    private long burnerIdleCapacityMinutes;
+    private int burnerFullyIdleMinutes;
     private double? burnerUtilization;
     private double? cookUtilization;
     private SourceSnapshot sources = default!;
@@ -361,8 +364,12 @@
     {
         orderTimes = plan.Operations.GroupBy(operation => operation.Order)
             .ToDictionary(group => group.Key, group => (group.Min(operation => operation.Start), group.Max(operation => operation.End)));
-        (burnerIdlePeriods, burnerUtilization) = ScheduleMetrics.ResourceUsage(plan.Resources, plan.Operations, "burner");
-        cookUtilization = ScheduleMetrics.ResourceUsage(plan.Resources, plan.Operations, "cook").Utilization;
+        var burners = ScheduleMetrics.Measure(plan.Resources, plan.Operations, "burner");
+        burnerIdlePeriods = burners.Periods;
+        burnerIdleCapacityMinutes = burners.IdleCapacityMinutes;
+        burnerFullyIdleMinutes = burners.FullyIdleMinutes;
+        burnerUtilization = burners.Utilization;
+        cookUtilization = ScheduleMetrics.Measure(plan.Resources, plan.Operations, "cook").Utilization;
         RefreshLateOrders();
     }
 

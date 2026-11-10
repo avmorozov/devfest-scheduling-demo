@@ -1,82 +1,76 @@
 namespace DevFest.Scheduling.Engine;
 
-public sealed record IdlePeriod(int Start, int End);
+public sealed record IdlePeriod(int Start, int End, long Free, long Capacity);
+
+internal sealed record ResourceUsage(
+    IReadOnlyList<IdlePeriod> Periods, long IdleCapacityMinutes, int FullyIdleMinutes, double? Utilization);
 
 internal static class ScheduleMetrics
 {
-    public static (IReadOnlyList<IdlePeriod> Periods, double? Utilization) ResourceUsage(
+    public static ResourceUsage Measure(
         IReadOnlyList<Resource> resources, IReadOnlyList<Operation> operations, string kind)
     {
         var matchingResources = resources.Where(resource => resource.Kind == kind).ToArray();
         if (matchingResources.Length == 0)
-            return ([], null);
+            return new([], 0, 0, null);
 
         var resourceIds = matchingResources.Select(resource => resource.Id).ToHashSet();
-        var availableChanges = new long[ScheduleHorizon.Minutes + 1];
-        var activeChanges = new int[ScheduleHorizon.Minutes + 1];
-        foreach (var period in matchingResources.SelectMany(resource => resource.Periods).Where(period => period.Capacity > 0))
+        var capacity = new long[ScheduleHorizon.Minutes + 1];
+        var demand = new int[ScheduleHorizon.Minutes + 1];
+        foreach (var period in matchingResources.SelectMany(resource => resource.Periods))
         {
-            availableChanges[period.Start] += period.Capacity;
-            availableChanges[period.End] -= period.Capacity;
+            capacity[period.Start] += period.Capacity;
+            capacity[period.End] -= period.Capacity;
         }
         foreach (var operation in operations.Where(operation => resourceIds.Contains(operation.Resource)))
         {
-            activeChanges[operation.Start]++;
-            activeChanges[operation.End]--;
+            demand[operation.Start]++;
+            demand[operation.End]--;
         }
 
-        long available = 0;
-        var active = 0;
-        var idlePeriods = new List<IdlePeriod>();
-        var pendingGaps = new List<IdlePeriod>();
-        int? gapStart = null;
-        long gapCapacity = 0;
+        for (var minute = 1; minute < ScheduleHorizon.Minutes; minute++)
+        {
+            capacity[minute] += capacity[minute - 1];
+            demand[minute] += demand[minute - 1];
+        }
+
+        var periods = new List<IdlePeriod>();
+        long idleCapacity = 0;
         long totalCapacity = 0;
-        long usedCapacity = 0;
-        var workedToday = false;
-        for (var minute = 0; minute < ScheduleHorizon.Minutes; minute++)
+        var fullyIdleMinutes = 0;
+        for (var day = 0; day < ScheduleHorizon.Days; day++)
         {
-            if (minute % ScheduleHorizon.MinutesPerDay == 0)
-            {
-                workedToday = false;
-                gapStart = null;
-                pendingGaps.Clear();
-                gapCapacity = 0;
-            }
+            var start = day * ScheduleHorizon.MinutesPerDay;
+            var end = start + ScheduleHorizon.MinutesPerDay;
+            while (start < end && demand[start] == 0)
+                start++;
+            while (start < end && demand[end - 1] == 0)
+                end--;
 
-            available += availableChanges[minute];
-            active += activeChanges[minute];
-            if (active > 0)
+            for (var minute = start; minute < end;)
             {
-                // Count a gap only when another operation starts on the same day.
-                CloseGap(minute);
-                idlePeriods.AddRange(pendingGaps);
-                pendingGaps.Clear();
-                totalCapacity += gapCapacity + available;
-                usedCapacity += Math.Min(available, active);
-                gapCapacity = 0;
-                workedToday = true;
-            }
-            else if (workedToday && available > 0)
-            {
-                gapStart ??= minute;
-                gapCapacity += available;
-            }
-            else
-            {
-                CloseGap(minute);
+                var available = capacity[minute];
+                var free = Math.Max(0, available - demand[minute]);
+                var next = minute + 1;
+                while (next < end && capacity[next] == available
+                       && Math.Max(0, available - demand[next]) == free)
+                    next++;
+
+                var duration = next - minute;
+                totalCapacity += available * duration;
+                idleCapacity += free * duration;
+                if (free > 0)
+                {
+                    periods.Add(new(minute, next, free, available));
+                    if (free == available)
+                        fullyIdleMinutes += duration;
+                }
+
+                minute = next;
             }
         }
 
-        return (idlePeriods, totalCapacity > 0 ? (double)usedCapacity / totalCapacity : null);
-
-        void CloseGap(int minute)
-        {
-            if (gapStart is { } start)
-            {
-                pendingGaps.Add(new(start, minute));
-                gapStart = null;
-            }
-        }
+        return new(periods, idleCapacity, fullyIdleMinutes,
+            totalCapacity > 0 ? (double)(totalCapacity - idleCapacity) / totalCapacity : null);
     }
 }

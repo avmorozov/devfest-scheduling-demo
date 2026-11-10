@@ -9,6 +9,7 @@ public sealed class GenerateOrders : IOrderGenerator
     public IReadOnlyList<Order> Generate(DateOnly startDate)
     {
         const int ordersPerDeadline = 12;
+        int[] portionsPerDeadline = [4, 6, 8, 12, 16, 20, 24, 32, 48, 64, 10, 7];
         TimeOnly[] deadlines = [new(12, 30), new(13, 0), new(15, 0)];
         var orders = new List<Order>();
         for (var day = 0; day < deadlines.Length; day++)
@@ -21,11 +22,9 @@ public sealed class GenerateOrders : IOrderGenerator
                 {
                     // Заказы 104 и 126 — партии на мероприятия. Для сравнения
                     // перетащите их после 112 и 136 соответственно и постройте план заново.
-                    3 => 140,
-                    25 => 200,
-                    _ when number % 7 == 0 => 8,
-                    _ when number % 5 == 0 => 12,
-                    _ => 4 + number % 3
+                    3 => 220,
+                    25 => 180,
+                    _ => portionsPerDeadline[index]
                 };
                 orders.Add(new((101 + number).ToString(), portions, number + 1, deadline));
             }
