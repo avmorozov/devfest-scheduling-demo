@@ -346,8 +346,8 @@ public sealed class ScheduleWorkspace
 
     private static Operation[] ValidateOperations(IReadOnlyList<Operation>? candidate, IReadOnlyList<Resource> resources)
     {
-        if (candidate is null || candidate.Count > 150)
-            throw new InvalidOperationException("Модуль должен вернуть список из 0–150 операций.");
+        if (candidate is null)
+            throw new InvalidOperationException("Модуль должен вернуть список операций.");
 
         var capacityByResource = new Dictionary<string, (string Name, int[] Capacity)>();
         foreach (var resource in resources)

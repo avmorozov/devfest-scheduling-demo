@@ -1,7 +1,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<section hidden="@(!Visible)" aria-label="@Title">
+<section class="editor-pane" hidden="@(!Visible)" aria-label="@Title">
     <FluentCard Class="surface editor-card" Appearance="CardAppearance.Outline">
         <header class="editor-file"><span>@Name</span></header>
         <div class="editor" @ref="container"></div>

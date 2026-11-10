@@ -258,8 +258,12 @@ function resourceLabel(resource, at) {
 }
 
 function planWindow(operations, horizon) {
-    const first = operations.length ? Math.min(...operations.map(operation => operation.start)) : 0;
-    const last = Math.max(0, ...operations.map(operation => operation.start + operation.duration));
+    let first = operations[0]?.start ?? 0;
+    let last = 0;
+    for (const operation of operations) {
+        first = Math.min(first, operation.start);
+        last = Math.max(last, operation.start + operation.duration);
+    }
     const start = Math.max(0, first - 10);
     const end = Math.min(horizon, Math.max(start + 45, last + 10));
     return [Math.max(0, Math.min(start, end - 45)), end];

@@ -48,7 +48,7 @@
     </div>
 </header>
 
-<main class="shell workbench">
+<main class="shell workbench @(tab is not null && tab != PlanTab && tab != NewTab ? "editor-view" : null)">
     <FluentTabs @bind-ActiveTabId="tab" Class="workspace-tabs" aria-label="Разделы демо">
         <FluentTab Id="@PlanTab" Header="Тестовый стенд">
             <section aria-label="План и заказы">
