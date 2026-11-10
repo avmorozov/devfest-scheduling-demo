@@ -20,6 +20,9 @@ public sealed class ScheduleWorkspace
     private WorkspaceState state;
     private CompiledModules active;
 
+    public DateOnly StartDate { get; } = DateOnly.FromDateTime(
+        TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "Europe/Astrakhan").DateTime);
+
     public ScheduleWorkspace(IWebHostEnvironment environment, IConfiguration configuration)
     {
         var path = Path.GetFullPath(configuration["Scheduling:Database"] ?? "App_Data/demo.sqlite",
@@ -108,7 +111,7 @@ public sealed class ScheduleWorkspace
         }
     }
 
-    public SourceSaveResult ImportDrafts(IReadOnlyDictionary<string, string> modules, long revision)
+    public SourceSaveResult ImportSources(IReadOnlyDictionary<string, string> modules, long revision)
     {
         lock (gate)
         {
@@ -117,8 +120,7 @@ public sealed class ScheduleWorkspace
             if (modules.Count == 0 || modules.Any(module => !ValidSource(module.Key, module.Value)))
                 return new(null, ["Нужны файлы .cs с именами вида Helper.cs и длиной до 100 000 символов."]);
 
-            StoreDrafts(new(modules));
-            return new(SourceView(), []);
+            return ActivateSources(new(modules));
         }
     }
 
@@ -129,27 +131,31 @@ public sealed class ScheduleWorkspace
             if (revision != state.SourceRevision)
                 return SourceConflict();
 
-            var sources = state.Drafts ?? state.Sources;
-            var (assembly, diagnostics) = ModuleCompiler.Compile(sources);
-            if (assembly is null)
-                return new(null, diagnostics);
-
-            try
-            {
-                if (state.Drafts is not null)
-                    Commit(state with { Sources = sources, Drafts = null, SourceRevision = state.SourceRevision + 1 });
-            }
-            catch
-            {
-                assembly.Unload();
-                throw;
-            }
-
-            var previous = active;
-            active = assembly;
-            previous.Unload();
-            return new(SourceView(), diagnostics);
+            return ActivateSources(state.Drafts ?? state.Sources);
         }
+    }
+
+    private SourceSaveResult ActivateSources(Dictionary<string, string> sources)
+    {
+        var (assembly, diagnostics) = ModuleCompiler.Compile(sources);
+        if (assembly is null)
+            return new(null, diagnostics);
+
+        try
+        {
+            if (!ReferenceEquals(sources, state.Sources) || state.Drafts is not null)
+                Commit(state with { Sources = sources, Drafts = null, SourceRevision = state.SourceRevision + 1 });
+        }
+        catch
+        {
+            assembly.Unload();
+            throw;
+        }
+
+        var previous = active;
+        active = assembly;
+        previous.Unload();
+        return new(SourceView(), diagnostics);
     }
 
     private static SourceSaveResult SourceConflict() =>
@@ -200,8 +206,17 @@ public sealed class ScheduleWorkspace
     public ScheduleSnapshot Edit(long revision, string id, string resource, int start, int duration) =>
         ChangePlan(revision, plan =>
         {
-            if (!plan.Operations.Any(operation => operation.Id == id))
-                throw new InvalidOperationException("Операция больше не существует.");
+            var current = plan.Operations.FirstOrDefault(operation => operation.Id == id)
+                ?? throw new InvalidOperationException("Операция больше не существует.");
+            if (resource != current.Resource && current.AllowedResources is null)
+            {
+                var origin = plan.Resources.First(item => item.Id == current.Resource);
+                var destination = plan.Resources.FirstOrDefault(item => item.Id == resource)
+                    ?? throw new InvalidOperationException("Ресурс для переноса больше не существует.");
+                if (string.IsNullOrWhiteSpace(origin.Kind) || origin.Kind != destination.Kind)
+                    throw new InvalidOperationException(
+                        $"Операцию «{current.Name}» нельзя перенести на ресурс «{destination.Name}». Выберите ресурс того же вида.");
+            }
 
             var edited = plan.Operations.Select(operation => operation.Id == id
                 ? operation with { Resource = resource, Start = start, Duration = duration }
@@ -250,7 +265,11 @@ public sealed class ScheduleWorkspace
         new(state.PlanRevision, state.Plan.OrderRevision, CopyResources(state.Plan.Resources), CopyOperations(state.Plan.Operations));
 
     private static Operation[] CopyOperations(IEnumerable<Operation> operations) =>
-        operations.Select(operation => operation with { Predecessors = operation.Predecessors?.ToArray() }).ToArray();
+        operations.Select(operation => operation with
+        {
+            Predecessors = operation.Predecessors?.ToArray(),
+            AllowedResources = operation.AllowedResources?.ToArray()
+        }).ToArray();
 
     private static Resource[] CopyResources(IEnumerable<Resource> resources) =>
         resources.Select(resource => resource with { Periods = resource.Periods.ToArray() }).ToArray();
@@ -335,6 +354,8 @@ public sealed class ScheduleWorkspace
                 throw new InvalidOperationException("Операция должна длиться хотя бы минуту и помещаться в пределах трёх суток.");
             if (!capacityByResource.TryGetValue(item.Resource, out var resource))
                 throw new InvalidOperationException($"Ресурс «{item.Resource}» для операции «{item.Name}» не найден.");
+            if (item.AllowedResources is { } allowed && !allowed.Contains(item.Resource, StringComparer.Ordinal))
+                throw new InvalidOperationException($"Ресурс «{resource.Name}» не подходит для операции «{item.Name}».");
 
             for (var minute = item.Start; minute < item.End; minute++)
             {
@@ -401,7 +422,7 @@ public sealed class ScheduleWorkspace
     private static Dictionary<string, string> LoadDefaults()
     {
         var assembly = Assembly.GetExecutingAssembly();
-        return new[] { "GenerateResources.cs", "GenerateOperations.cs", "AlignOrders.cs", "BorschtTechnology.cs" }.ToDictionary(name => name, name =>
+        return new[] { "GenerateResources.cs", "GenerateOperations.cs", "AlignOrders.cs", "BorschtTechnology.cs", "ResourceParking.cs" }.ToDictionary(name => name, name =>
         {
             using var stream = assembly.GetManifestResourceStream($"Defaults.{name}")!;
             using var reader = new StreamReader(stream);

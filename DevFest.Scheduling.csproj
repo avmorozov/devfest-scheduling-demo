@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="Defaults/**/*.cs" />
-    <EmbeddedResource Include="Defaults/*.cs" LogicalName="Defaults.%(Filename)%(Extension)" />
+    <Compile Remove="Cases/**/*.cs" />
+    <EmbeddedResource Include="Cases/Compact/*.cs" LogicalName="Defaults.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

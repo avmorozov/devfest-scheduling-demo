@@ -1,26 +1,32 @@
 const timelines = new WeakMap();
-const origin = Date.UTC(2026, 0, 1);
 const minute = 60_000;
-const at = value => new Date(origin + value * minute);
-const minutes = date => Math.round((date.valueOf() - origin) / minute);
+const svgNamespace = 'http://www.w3.org/2000/svg';
 
-export function createTimeline(element, server, horizon, minutesPerDay) {
+export function createTimeline(element, server, horizon, startDate, operations) {
+    if (timelines.has(element))
+        return;
+
+    const origin = Date.parse(`${startDate}T00:00:00Z`);
+    const at = value => new Date(origin + value * minute);
+    const minutes = date => Math.round((date.valueOf() - origin) / minute);
     const items = new vis.DataSet();
     const groups = new vis.DataSet();
-    const state = { items, groups, revision: -1, horizon, minutesPerDay, pending: false, queued: null };
+    const state = { items, groups, revision: -1, horizon, at, operations: [], pending: false, queued: null };
+    const [firstMinute, lastMinute] = planWindow(operations, horizon);
     const timeline = new vis.Timeline(element, items, groups, {
-        start: at(0),
-        end: at(105),
+        start: at(firstMinute),
+        end: at(lastMinute),
         min: at(0),
         max: at(horizon),
         zoomMin: 10 * minute,
         zoomMax: horizon * minute,
         snap: date => at(minutes(date)),
-        format: { minorLabels: (date, scale) => formatTick(minutes(date), scale, minutesPerDay) },
+        format: { minorLabels: (date, scale) => formatTick(at(minutes(date)), scale) },
         showMajorLabels: false,
         showCurrentTime: false,
         stack: true,
         verticalScroll: true,
+        zoomKey: "ctrlKey",
         maxHeight: 460,
         orientation: { axis: "top", item: "top" },
         margin: { item: { horizontal: 0, vertical: 12 }, axis: 12 },
@@ -59,6 +65,13 @@ export function createTimeline(element, server, horizon, minutesPerDay) {
     });
 
     state.timeline = timeline;
+    state.panel = element.querySelector(".vis-panel.vis-center");
+    state.arrows = document.createElementNS(svgNamespace, "svg");
+    state.arrows.classList.add("dependency-arrows");
+    state.arrows.setAttribute("aria-hidden", "true");
+    state.panel.append(state.arrows);
+    for (const event of ["changed", "rangechange", "scroll"])
+        timeline.on(event, () => queueArrows(state));
     timelines.set(element, state);
 }
 
@@ -77,26 +90,92 @@ export function renderPlan(element, plan, selectedId) {
 
         state.items.clear();
         state.groups.clear();
-        state.groups.add(resources.map(resource => ({ id: resource.id, content: resourceLabel(resource, state.minutesPerDay) })));
-        state.items.add(resources.flatMap(resource => unavailablePeriods(resource, state.horizon)));
+        state.groups.add(resources.map(resource => ({ id: resource.id, content: resourceLabel(resource, state.at) })));
+        state.items.add(resources.flatMap(resource => unavailablePeriods(resource, state.horizon, state.at)));
         state.items.add(operations.map(operation => ({
             id: operation.id,
             group: operation.resource,
-            start: at(operation.start),
-            end: at(operation.start + operation.duration),
-            content: operationLabel(operation, state.minutesPerDay),
+            start: state.at(operation.start),
+            end: state.at(operation.start + operation.duration),
+            content: operationLabel(operation, state.at),
             className: `order-${orders.indexOf(operation.order) % 5}`,
             type: "range"
         })));
 
+        state.operations = operations;
         state.revision = plan.revision;
         fitPlan(state, operations);
     }
 
+    state.selectedId = selectedId;
     state.timeline.setSelection(selectedId ? [selectedId] : []);
+    queueArrows(state);
 }
 
-function unavailablePeriods(resource, horizon) {
+function queueArrows(state) {
+    if (state.frame != null)
+        return;
+
+    state.frame = requestAnimationFrame(() => {
+        state.frame = null;
+        drawArrows(state);
+    });
+}
+
+function drawArrows(state) {
+    state.arrows.replaceChildren();
+    const selected = state.operations.find(operation => operation.id === state.selectedId);
+    if (!selected)
+        return;
+
+    const panel = state.panel.getBoundingClientRect();
+    const originX = panel.left + state.panel.clientLeft;
+    const originY = panel.top + state.panel.clientTop;
+    const boxes = new Map();
+    for (const label of state.panel.querySelectorAll("[data-operation-id]")) {
+        const bar = label.closest(".vis-range");
+        if (bar)
+            boxes.set(label.dataset.operationId, bar.getBoundingClientRect());
+    }
+
+    const operations = state.operations.filter(operation => operation.order === selected.order)
+        .sort((first, second) => first.step - second.step);
+    const paths = [];
+    for (const [index, operation] of operations.entries()) {
+        const target = boxes.get(operation.id);
+        if (!target?.width)
+            continue;
+
+        for (const id of operation.predecessors ?? (index ? [operations[index - 1].id] : [])) {
+            const source = boxes.get(id);
+            if (!source?.width)
+                continue;
+
+            const x1 = source.right - originX;
+            const x2 = target.left - originX;
+            const y1 = source.top - originY + source.height / 2;
+            const y2 = target.top - originY + target.height / 2;
+            if (x2 - x1 >= 14) {
+                const bend = (x1 + x2) / 2;
+                paths.push(`M ${x1} ${y1} H ${bend} V ${y2} H ${x2}`);
+            } else {
+                const bend = Math.abs(y1 - y2) >= 12 ? (y1 + y2) / 2
+                    : Math.max(2, Math.min(source.top, target.top) - originY - 6);
+                paths.push(`M ${x1} ${y1} h 6 V ${bend} H ${x2 - 6} V ${y2} H ${x2}`);
+            }
+
+            paths.push(`M ${x2 - 5} ${y2 - 3} L ${x2} ${y2} L ${x2 - 5} ${y2 + 3}`);
+        }
+    }
+
+    if (paths.length) {
+        const path = document.createElementNS(svgNamespace, "path");
+        path.setAttribute("d", paths.join(" "));
+        state.arrows.append(path);
+    }
+}
+
+function unavailablePeriods(resource, horizon, at) {
     const items = [];
     let availableEnd = 0;
     const addGap = end => {
@@ -132,34 +211,34 @@ function label(text) {
     return span;
 }
 
-function formatClock(value, minutesPerDay) {
-    const withinDay = value % minutesPerDay;
-    const hour = String(Math.floor(withinDay / 60)).padStart(2, "0");
-    const minute = String(withinDay % 60).padStart(2, "0");
-    return `${hour}:${minute}`;
+const calendarDate = new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeZone: "UTC" });
+const axisDate = new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+const clockTime = new Intl.DateTimeFormat("ru-RU", {
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC"
+});
+
+function formatTime(date) {
+    return `${calendarDate.format(date)} ${clockTime.format(date)}`;
 }
 
-function formatTime(value, minutesPerDay) {
-    return `Д${Math.floor(value / minutesPerDay) + 1} ${formatClock(value, minutesPerDay)}`;
+function formatTick(date, scale) {
+    if ((date.getUTCHours() === 0 && date.getUTCMinutes() === 0) || scale === "day" || scale === "weekday")
+        return axisDate.format(date);
+    return clockTime.format(date);
 }
 
-function formatTick(value, scale, minutesPerDay) {
-    if (value % minutesPerDay === 0 || scale === "day" || scale === "weekday")
-        return `День ${Math.floor(value / minutesPerDay) + 1}`;
-    return formatClock(value, minutesPerDay);
-}
-
-function operationLabel(operation, minutesPerDay) {
+function operationLabel(operation, at) {
     const order = /^\d+$/.test(operation.order) ? `№${operation.order}` : operation.order;
     const text = `${order} · ${operation.name}`;
     const content = label(text);
-    const start = formatTime(operation.start, minutesPerDay);
-    const end = formatTime(operation.start + operation.duration, minutesPerDay);
+    content.dataset.operationId = operation.id;
+    const start = formatTime(at(operation.start));
+    const end = formatTime(at(operation.start + operation.duration));
     content.title = `${text}\n${start}–${end} · ${operation.duration} мин`;
     return content;
 }
 
-function resourceLabel(resource, minutesPerDay) {
+function resourceLabel(resource, at) {
     const container = document.createElement("span");
     container.className = "resource-label";
     container.append(label(resource.name));
@@ -172,7 +251,7 @@ function resourceLabel(resource, minutesPerDay) {
         const maximum = Math.max(...capacities);
         summary.textContent = minimum === maximum ? `Ёмкость ${maximum}` : `Ёмкость ${minimum}–${maximum}`;
         container.title = resource.periods
-            .map(period => `${formatTime(period.start, minutesPerDay)}–${formatTime(period.end, minutesPerDay)} · ёмкость ${period.capacity}`)
+            .map(period => `${formatTime(at(period.start))}–${formatTime(at(period.end))} · ёмкость ${period.capacity}`)
             .join("\n");
     }
 
@@ -180,12 +259,17 @@ function resourceLabel(resource, minutesPerDay) {
     return container;
 }
 
-function fitPlan(state, operations) {
+function planWindow(operations, horizon) {
     const first = operations.length ? Math.min(...operations.map(operation => operation.start)) : 0;
     const last = Math.max(0, ...operations.map(operation => operation.start + operation.duration));
     const start = Math.max(0, first - 10);
-    const end = Math.min(state.horizon, Math.max(start + 45, last + 10));
-    state.timeline.setWindow(at(Math.max(0, Math.min(start, end - 45))), at(end), { animation: false });
+    const end = Math.min(horizon, Math.max(start + 45, last + 10));
+    return [Math.max(0, Math.min(start, end - 45)), end];
+}
+
+function fitPlan(state, operations) {
+    const [start, end] = planWindow(operations, state.horizon);
+    state.timeline.setWindow(state.at(start), state.at(end), { animation: false });
 }
 
 export function redraw(element) {
@@ -193,6 +277,9 @@ export function redraw(element) {
 }
 
 export function dispose(element) {
-    timelines.get(element)?.timeline.destroy();
+    const state = timelines.get(element);
+    if (state?.frame != null)
+        cancelAnimationFrame(state.frame);
+    state?.timeline.destroy();
     timelines.delete(element);
 }

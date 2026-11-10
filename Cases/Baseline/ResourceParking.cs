@@ -1,0 +1,63 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DevFest.Scheduling;
+
+namespace DemoModules;
+
+internal sealed class ResourceParking(IReadOnlyList<Resource> resources)
+{
+    private readonly Dictionary<string, int[]> remaining = resources.ToDictionary(resource => resource.Id, BuildCapacity);
+
+    public (string Resource, int Start) Park(IReadOnlyList<string> candidates, int earliest, int duration, string operation)
+    {
+        if (duration < 1)
+            throw new InvalidOperationException("Длительность операции должна быть положительной.");
+        if (candidates.Count == 0)
+            throw new InvalidOperationException($"Для операции «{operation}» нет подходящих ресурсов.");
+
+        string? resource = null;
+        var start = -1;
+        foreach (var resourceId in candidates)
+        {
+            if (!remaining.TryGetValue(resourceId, out var capacity))
+                throw new InvalidOperationException($"Для операции «{operation}» указан неизвестный ресурс «{resourceId}».");
+
+            var slot = FindSlot(capacity, earliest, duration);
+            if (slot < 0 || (start >= 0 && slot >= start))
+                continue;
+
+            resource = resourceId;
+            start = slot;
+        }
+
+        if (resource is null)
+            throw new InvalidOperationException($"Для операции «{operation}» нет свободного места за трое суток.");
+
+        for (var minute = start; minute < start + duration; minute++)
+            remaining[resource][minute]--;
+        return (resource, start);
+    }
+
+    private static int[] BuildCapacity(Resource resource)
+    {
+        var capacity = new int[ScheduleHorizon.Minutes];
+        foreach (var period in resource.Periods)
+            Array.Fill(capacity, period.Capacity, period.Start, period.End - period.Start);
+        return capacity;
+    }
+
+    private static int FindSlot(int[] capacity, int earliest, int duration)
+    {
+        var consecutive = 0;
+        for (var minute = earliest; minute < capacity.Length; minute++)
+        {
+            consecutive = capacity[minute] > 0 ? consecutive + 1 : 0;
+            if (consecutive == duration)
+                return minute + 1 - duration;
+        }
+
+        return -1;
+    }
+}

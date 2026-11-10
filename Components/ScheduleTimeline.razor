@@ -6,6 +6,7 @@
 
 @code {
     [Parameter, EditorRequired] public ScheduleSnapshot Plan { get; set; } = default!;
+    [Parameter, EditorRequired] public DateOnly StartDate { get; set; }
     [Parameter] public bool Visible { get; set; }
     [Parameter] public string? SelectedId { get; set; }
     [Parameter] public EventCallback<string?> OnSelected { get; set; }
@@ -17,6 +18,7 @@
     private long drawnRevision = -1;
     private string? drawnSelection;
     private bool wasVisible;
+    private bool initializing;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -26,11 +28,26 @@
             return;
         }
 
+        if (initializing)
+            return;
+
         if (module is null)
         {
-            module = await JS.InvokeAsync<IJSObjectReference>("import", "./timeline.js");
-            self = DotNetObjectReference.Create(this);
-            await module.InvokeVoidAsync("createTimeline", container, self, ScheduleHorizon.Minutes, ScheduleHorizon.MinutesPerDay);
+            initializing = true;
+            try
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./timeline.js");
+                self = DotNetObjectReference.Create(this);
+                var date = StartDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                await module.InvokeVoidAsync("createTimeline", container, self, ScheduleHorizon.Minutes, date, Plan.Operations);
+            }
+            finally
+            {
+                initializing = false;
+            }
+
+            if (!Visible)
+                return;
         }
 
         if (drawnRevision != Plan.Revision || drawnSelection != SelectedId)

@@ -18,8 +18,8 @@ public sealed class GenerateResources : IResourceGenerator
 
         return
         [
-            new("cooks", "Повара", shifts),
-            new("burners", "Конфорки", [new(0, ScheduleHorizon.Minutes, 4)])
+            new("cooks", "Повара", shifts, Kind: "cook"),
+            new("burners", "Конфорки", [new(0, ScheduleHorizon.Minutes, 4)], Kind: "burner")
         ];
     }
 }

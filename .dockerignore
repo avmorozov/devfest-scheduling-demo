@@ -4,9 +4,10 @@
 !appsettings.json
 !Components
 !Components/**
-!Defaults
-!Defaults/**
 !Engine
 !Engine/**
 !wwwroot
 !wwwroot/**
+!Cases
+!Cases/Compact
+!Cases/Compact/**
