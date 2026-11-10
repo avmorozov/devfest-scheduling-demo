@@ -52,7 +52,7 @@
             <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
             <div><span>Просрочено заказов</span><strong>@lateOrders.Count</strong></div>
             <div title="Сумма свободной ёмкости между первой и последней варкой каждого дня. Две свободные конфорки за десять минут дают двадцать конфорка-минут.">
-                <span>Простой конфорок</span><strong>@burnerIdleCapacityMinutes конф.-мин</strong>
+                <span>Простой конфорок</span><strong>@burnerIdleCapacityMinutes мин</strong>
                 <span>Все свободны: @burnerFullyIdleMinutes мин</span>
             </div>
             <div title="Доля занятой ёмкости между первой и последней варкой каждого дня">
@@ -60,6 +60,7 @@
             </div>
             <div title="Доля занятой ёмкости поваров между первой и последней операцией каждого дня, с учётом смен">
                 <span>Загрузка поваров</span><strong>@FormatUtilization(cookUtilization)</strong>
+                <span>Простой: @cookIdleCapacityMinutes мин</span>
             </div>
             <div>
                 <span>Общее завершение</span>
@@ -75,7 +76,7 @@
             <section aria-label="План и заказы">
                 <FluentCard Class="surface chart-card" Appearance="CardAppearance.Outline">
                     <ScheduleTimeline Plan="plan" StartDate="Workspace.StartDate" Visible="@(tab == PlanTab)"
-                                      IdlePeriods="burnerIdlePeriods" SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
+                                      BurnerIdlePeriods="burnerIdlePeriods" CookIdlePeriods="cookIdlePeriods" SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
                     @if (plan.Operations.Count == 0)
                     {
                         <div class="empty">
@@ -244,6 +245,8 @@
     private long burnerIdleCapacityMinutes;
     private int burnerFullyIdleMinutes;
     private double? burnerUtilization;
+    private IReadOnlyList<IdlePeriod> cookIdlePeriods = [];
+    private long cookIdleCapacityMinutes;
     private double? cookUtilization;
     private SourceSnapshot sources = default!;
     private string? selectedId;
@@ -369,7 +372,10 @@
         burnerIdleCapacityMinutes = burners.IdleCapacityMinutes;
         burnerFullyIdleMinutes = burners.FullyIdleMinutes;
         burnerUtilization = burners.Utilization;
-        cookUtilization = ScheduleMetrics.Measure(plan.Resources, plan.Operations, "cook").Utilization;
+        var cooks = ScheduleMetrics.Measure(plan.Resources, plan.Operations, "cook");
+        cookIdlePeriods = cooks.Periods;
+        cookIdleCapacityMinutes = cooks.IdleCapacityMinutes;
+        cookUtilization = cooks.Utilization;
         RefreshLateOrders();
     }
 
