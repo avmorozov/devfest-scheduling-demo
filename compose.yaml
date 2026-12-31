@@ -1,5 +1,12 @@
 services:
   demo:
     build: .
+    environment:
+      Scheduling__ScriptSets: /app/script-sets/sets.sqlite
     ports:
       - "127.0.0.1:5077:5077"
+    volumes:
+      - script-sets:/app/script-sets
+
+volumes:
+  script-sets:

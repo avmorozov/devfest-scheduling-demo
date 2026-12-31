@@ -1,6 +1,9 @@
 const editors = new Map();
 
-export function createEditor(element, value, server) {
+export function createEditor(editorId, element, value, server) {
+    if (!element?.isConnected)
+        return;
+
     const editor = CodeMirror(element, {
         value,
         mode: "text/x-csharp",
@@ -11,7 +14,7 @@ export function createEditor(element, value, server) {
         screenReaderLabel: "Исходный код C#"
     });
     const state = { editor, server, saved: value, timer: null, pending: Promise.resolve(), disposed: false };
-    editors.set(element, state);
+    editors.set(editorId, state);
     editor.on("change", () => {
         clearTimeout(state.timer);
         state.timer = setTimeout(() => saveDraft(state).catch(console.warn), 650);
@@ -37,8 +40,8 @@ function saveDraft(state) {
     return state.pending;
 }
 
-export function refreshEditor(element) {
-    editors.get(element).editor.refresh();
+export function refreshEditor(editorId) {
+    editors.get(editorId)?.editor.refresh();
 }
 
 export async function flushEditors() {
@@ -46,11 +49,11 @@ export async function flushEditors() {
     return results.every(Boolean);
 }
 
-export function disposeEditor(element) {
-    const state = editors.get(element);
+export function disposeEditor(editorId) {
+    const state = editors.get(editorId);
     if (state) {
         state.disposed = true;
         clearTimeout(state.timer);
-        editors.delete(element);
+        editors.delete(editorId);
     }
 }

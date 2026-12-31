@@ -7,10 +7,10 @@ internal sealed record ResourceUsage(
 
 internal static class ScheduleMetrics
 {
-    public static ResourceUsage Measure(Resource resource, IEnumerable<Operation> operations)
+    public static ResourceUsage Measure(Resource resource, IEnumerable<Operation> operations, int horizon)
     {
-        var capacity = new long[ScheduleHorizon.Minutes + 1];
-        var demand = new int[ScheduleHorizon.Minutes + 1];
+        var capacity = new long[horizon + 1];
+        var demand = new int[horizon + 1];
         foreach (var period in resource.Periods)
         {
             capacity[period.Start] += period.Capacity;
@@ -22,7 +22,7 @@ internal static class ScheduleMetrics
             demand[operation.End]--;
         }
 
-        for (var minute = 1; minute < ScheduleHorizon.Minutes; minute++)
+        for (var minute = 1; minute < horizon; minute++)
         {
             capacity[minute] += capacity[minute - 1];
             demand[minute] += demand[minute - 1];
@@ -31,10 +31,10 @@ internal static class ScheduleMetrics
         var periods = new List<IdlePeriod>();
         long idleCapacity = 0;
         long totalCapacity = 0;
-        for (var day = 0; day < ScheduleHorizon.Days; day++)
+        for (var dayStart = 0; dayStart < horizon; dayStart += ScheduleHorizon.MinutesPerDay)
         {
-            var start = day * ScheduleHorizon.MinutesPerDay;
-            var end = start + ScheduleHorizon.MinutesPerDay;
+            var start = dayStart;
+            var end = Math.Min(horizon, start + ScheduleHorizon.MinutesPerDay);
             while (start < end && demand[start] == 0)
                 start++;
             while (start < end && demand[end - 1] == 0)

@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup Condition="'$(ArtifactsPath)' == ''">
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$([System.IO.Path]::Combine($([System.IO.Path]::GetTempPath()), 'DevFestComparisonBuild'))</ArtifactsPath>
+  </PropertyGroup>
+</Project>

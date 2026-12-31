@@ -40,7 +40,7 @@
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "./timeline.js");
                 self = DotNetObjectReference.Create(this);
                 var date = StartDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-                await module.InvokeVoidAsync("createTimeline", container, self, ScheduleHorizon.Minutes, date, Plan.Operations);
+                await module.InvokeVoidAsync("createTimeline", container, self, Plan.HorizonMinutes, date, Plan.Operations);
             }
             finally
             {

@@ -1,0 +1,3087 @@
+{
+  "measurementDate": "2026-11-21",
+  "runtime": "10.0.15",
+  "platform": "Microsoft Windows 10.0.26300",
+  "warmups": 2,
+  "measuredRepeats": 7,
+  "sourcesSha256": {
+    "Всё пораньше с выравниванием": "509D5B6AD20DE13C15946F2C6E99F75A3F71BD1681D1965FF72BBD907E24D6E5",
+    "ABC": "65D8F20A02C0CDCEC845B2621BCA36F1F67E478E3AD374CC04438253BC3B5A81",
+    "Пооперационное выравнивание": "9DA80E5FACD9F7890408C6E2229485DB18FBB2C124DBE34C75DA51522D6A7915",
+    "ML · Просрочка": "E3A8584F8BE6FD219FF584CFA99DFD4648D038D6E3F556F1780828F4305DD048",
+    "ML · Простой": "F3AD8D78B151629ADC2CD8D1CC101B8C13DC8491C3EB54C81D111E8088E6B12D"
+  },
+  "modelsSha256": {
+    "lateness.onnx": "B1D627EF0C8C7ECB92B71CE70660C998C5196BABD54E91124B6C51239079A68F",
+    "idle.onnx": "4A10E700F961F9F2AE25203BB1A17157080C424EE641C0640A2E6187711C726B"
+  },
+  "scenarios": [
+    {
+      "name": "Штатный сценарий",
+      "input": "reference.json",
+      "calendarSha256": "74A71F1CB082750E8C45721A6D94A141EF7AAEFD6C7EFC87C473048AED8E567D",
+      "methods": [
+        {
+          "name": "Всё пораньше с выравниванием",
+          "orders": 30,
+          "operations": 244,
+          "medianSeconds": 0.0137272,
+          "sampleSeconds": [
+            0.0227143,
+            0.0137272,
+            0.0219397,
+            0.012246,
+            0.0151144,
+            0.0126356,
+            0.0111976
+          ],
+          "finishMinute": 5364,
+          "finishLabel": "четвёртый день, 17:24",
+          "idleMinutes": 9003,
+          "capacityMinutes": 12514,
+          "idlePercent": 71.94342336583027,
+          "lateOrders": 14,
+          "lateMinutes": 11653,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 2190,
+              "finishMinute": 603,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 2190,
+              "finishMinute": 716,
+              "late": false
+            },
+            {
+              "id": "103",
+              "dueMinute": 2190,
+              "finishMinute": 794,
+              "late": false
+            },
+            {
+              "id": "104",
+              "dueMinute": 2190,
+              "finishMinute": 879,
+              "late": false
+            },
+            {
+              "id": "105",
+              "dueMinute": 2190,
+              "finishMinute": 965,
+              "late": false
+            },
+            {
+              "id": "106",
+              "dueMinute": 2190,
+              "finishMinute": 1058,
+              "late": false
+            },
+            {
+              "id": "107",
+              "dueMinute": 2190,
+              "finishMinute": 1985,
+              "late": false
+            },
+            {
+              "id": "108",
+              "dueMinute": 2190,
+              "finishMinute": 2060,
+              "late": false
+            },
+            {
+              "id": "109",
+              "dueMinute": 2190,
+              "finishMinute": 2122,
+              "late": false
+            },
+            {
+              "id": "110",
+              "dueMinute": 2190,
+              "finishMinute": 2188,
+              "late": false
+            },
+            {
+              "id": "111",
+              "dueMinute": 2190,
+              "finishMinute": 2249,
+              "late": true
+            },
+            {
+              "id": "112",
+              "dueMinute": 2190,
+              "finishMinute": 2312,
+              "late": true
+            },
+            {
+              "id": "113",
+              "dueMinute": 3660,
+              "finishMinute": 2386,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 3660,
+              "finishMinute": 2450,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 3660,
+              "finishMinute": 2516,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 3660,
+              "finishMinute": 3508,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 3660,
+              "finishMinute": 3568,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 3660,
+              "finishMinute": 3629,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 3660,
+              "finishMinute": 3690,
+              "late": true
+            },
+            {
+              "id": "120",
+              "dueMinute": 3660,
+              "finishMinute": 3752,
+              "late": true
+            },
+            {
+              "id": "121",
+              "dueMinute": 3660,
+              "finishMinute": 3824,
+              "late": true
+            },
+            {
+              "id": "122",
+              "dueMinute": 3660,
+              "finishMinute": 3898,
+              "late": true
+            },
+            {
+              "id": "123",
+              "dueMinute": 3660,
+              "finishMinute": 4865,
+              "late": true
+            },
+            {
+              "id": "124",
+              "dueMinute": 3660,
+              "finishMinute": 4939,
+              "late": true
+            },
+            {
+              "id": "125",
+              "dueMinute": 3780,
+              "finishMinute": 5017,
+              "late": true
+            },
+            {
+              "id": "126",
+              "dueMinute": 3780,
+              "finishMinute": 5080,
+              "late": true
+            },
+            {
+              "id": "127",
+              "dueMinute": 3780,
+              "finishMinute": 5153,
+              "late": true
+            },
+            {
+              "id": "128",
+              "dueMinute": 3780,
+              "finishMinute": 5224,
+              "late": true
+            },
+            {
+              "id": "129",
+              "dueMinute": 3780,
+              "finishMinute": 5306,
+              "late": true
+            },
+            {
+              "id": "130",
+              "dueMinute": 3780,
+              "finishMinute": 5364,
+              "late": true
+            }
+          ]
+        },
+        {
+          "name": "ABC",
+          "orders": 30,
+          "operations": 244,
+          "medianSeconds": 0.6754933,
+          "sampleSeconds": [
+            0.7250331,
+            0.6612098,
+            0.7934607,
+            0.6590365,
+            0.6695385,
+            0.6754933,
+            0.6800426
+          ],
+          "finishMinute": 2081,
+          "finishLabel": "второй день, 10:41",
+          "idleMinutes": 163,
+          "capacityMinutes": 3674,
+          "idlePercent": 4.436581382689167,
+          "lateOrders": 0,
+          "lateMinutes": 0,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 2190,
+              "finishMinute": 736,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 2190,
+              "finishMinute": 733,
+              "late": false
+            },
+            {
+              "id": "103",
+              "dueMinute": 2190,
+              "finishMinute": 2002,
+              "late": false
+            },
+            {
+              "id": "104",
+              "dueMinute": 2190,
+              "finishMinute": 683,
+              "late": false
+            },
+            {
+              "id": "105",
+              "dueMinute": 2190,
+              "finishMinute": 851,
+              "late": false
+            },
+            {
+              "id": "106",
+              "dueMinute": 2190,
+              "finishMinute": 2081,
+              "late": false
+            },
+            {
+              "id": "107",
+              "dueMinute": 2190,
+              "finishMinute": 846,
+              "late": false
+            },
+            {
+              "id": "108",
+              "dueMinute": 2190,
+              "finishMinute": 2021,
+              "late": false
+            },
+            {
+              "id": "109",
+              "dueMinute": 2190,
+              "finishMinute": 736,
+              "late": false
+            },
+            {
+              "id": "110",
+              "dueMinute": 2190,
+              "finishMinute": 792,
+              "late": false
+            },
+            {
+              "id": "111",
+              "dueMinute": 2190,
+              "finishMinute": 788,
+              "late": false
+            },
+            {
+              "id": "112",
+              "dueMinute": 2190,
+              "finishMinute": 785,
+              "late": false
+            },
+            {
+              "id": "113",
+              "dueMinute": 3660,
+              "finishMinute": 981,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 3660,
+              "finishMinute": 895,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 3660,
+              "finishMinute": 982,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 3660,
+              "finishMinute": 1985,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 3660,
+              "finishMinute": 895,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 3660,
+              "finishMinute": 898,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 3660,
+              "finishMinute": 851,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 3660,
+              "finishMinute": 898,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 3660,
+              "finishMinute": 945,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 3660,
+              "finishMinute": 1031,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 3660,
+              "finishMinute": 1035,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 3660,
+              "finishMinute": 947,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 3780,
+              "finishMinute": 1993,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 3780,
+              "finishMinute": 1983,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 3780,
+              "finishMinute": 1076,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 3780,
+              "finishMinute": 1989,
+              "late": false
+            },
+            {
+              "id": "129",
+              "dueMinute": 3780,
+              "finishMinute": 2000,
+              "late": false
+            },
+            {
+              "id": "130",
+              "dueMinute": 3780,
+              "finishMinute": 1986,
+              "late": false
+            }
+          ]
+        },
+        {
+          "name": "Пооперационное выравнивание",
+          "orders": 30,
+          "operations": 244,
+          "medianSeconds": 0.0263938,
+          "sampleSeconds": [
+            0.028696,
+            0.0231844,
+            0.0299243,
+            0.0281039,
+            0.0263938,
+            0.0260032,
+            0.0242234
+          ],
+          "finishMinute": 2080,
+          "finishLabel": "второй день, 10:40",
+          "idleMinutes": 485,
+          "capacityMinutes": 3996,
+          "idlePercent": 12.137137137137136,
+          "lateOrders": 0,
+          "lateMinutes": 0,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 2190,
+              "finishMinute": 603,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 2190,
+              "finishMinute": 658,
+              "late": false
+            },
+            {
+              "id": "103",
+              "dueMinute": 2190,
+              "finishMinute": 703,
+              "late": false
+            },
+            {
+              "id": "104",
+              "dueMinute": 2190,
+              "finishMinute": 707,
+              "late": false
+            },
+            {
+              "id": "105",
+              "dueMinute": 2190,
+              "finishMinute": 753,
+              "late": false
+            },
+            {
+              "id": "106",
+              "dueMinute": 2190,
+              "finishMinute": 802,
+              "late": false
+            },
+            {
+              "id": "107",
+              "dueMinute": 2190,
+              "finishMinute": 830,
+              "late": false
+            },
+            {
+              "id": "108",
+              "dueMinute": 2190,
+              "finishMinute": 851,
+              "late": false
+            },
+            {
+              "id": "109",
+              "dueMinute": 2190,
+              "finishMinute": 851,
+              "late": false
+            },
+            {
+              "id": "110",
+              "dueMinute": 2190,
+              "finishMinute": 881,
+              "late": false
+            },
+            {
+              "id": "111",
+              "dueMinute": 2190,
+              "finishMinute": 880,
+              "late": false
+            },
+            {
+              "id": "112",
+              "dueMinute": 2190,
+              "finishMinute": 901,
+              "late": false
+            },
+            {
+              "id": "113",
+              "dueMinute": 3660,
+              "finishMinute": 930,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 3660,
+              "finishMinute": 930,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 3660,
+              "finishMinute": 952,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 3660,
+              "finishMinute": 982,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 3660,
+              "finishMinute": 980,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 3660,
+              "finishMinute": 1001,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 3660,
+              "finishMinute": 1001,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 3660,
+              "finishMinute": 1030,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 3660,
+              "finishMinute": 1032,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 3660,
+              "finishMinute": 1053,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 3660,
+              "finishMinute": 1985,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 3660,
+              "finishMinute": 1989,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 3780,
+              "finishMinute": 1993,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 3780,
+              "finishMinute": 1993,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 3780,
+              "finishMinute": 1998,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 3780,
+              "finishMinute": 2000,
+              "late": false
+            },
+            {
+              "id": "129",
+              "dueMinute": 3780,
+              "finishMinute": 2078,
+              "late": false
+            },
+            {
+              "id": "130",
+              "dueMinute": 3780,
+              "finishMinute": 2080,
+              "late": false
+            }
+          ]
+        },
+        {
+          "name": "ML · Просрочка",
+          "orders": 30,
+          "operations": 244,
+          "medianSeconds": 0.1016306,
+          "sampleSeconds": [
+            0.0975173,
+            0.0899105,
+            0.1027555,
+            0.0945888,
+            0.1031129,
+            0.1016306,
+            0.1066997
+          ],
+          "finishMinute": 2071,
+          "finishLabel": "второй день, 10:31",
+          "idleMinutes": 723,
+          "capacityMinutes": 4234,
+          "idlePercent": 17.076051015588096,
+          "lateOrders": 0,
+          "lateMinutes": 0,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 2190,
+              "finishMinute": 603,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 2190,
+              "finishMinute": 2071,
+              "late": false
+            },
+            {
+              "id": "103",
+              "dueMinute": 2190,
+              "finishMinute": 768,
+              "late": false
+            },
+            {
+              "id": "104",
+              "dueMinute": 2190,
+              "finishMinute": 753,
+              "late": false
+            },
+            {
+              "id": "105",
+              "dueMinute": 2190,
+              "finishMinute": 2016,
+              "late": false
+            },
+            {
+              "id": "106",
+              "dueMinute": 2190,
+              "finishMinute": 1989,
+              "late": false
+            },
+            {
+              "id": "107",
+              "dueMinute": 2190,
+              "finishMinute": 703,
+              "late": false
+            },
+            {
+              "id": "108",
+              "dueMinute": 2190,
+              "finishMinute": 718,
+              "late": false
+            },
+            {
+              "id": "109",
+              "dueMinute": 2190,
+              "finishMinute": 623,
+              "late": false
+            },
+            {
+              "id": "110",
+              "dueMinute": 2190,
+              "finishMinute": 654,
+              "late": false
+            },
+            {
+              "id": "111",
+              "dueMinute": 2190,
+              "finishMinute": 634,
+              "late": false
+            },
+            {
+              "id": "112",
+              "dueMinute": 2190,
+              "finishMinute": 614,
+              "late": false
+            },
+            {
+              "id": "113",
+              "dueMinute": 3660,
+              "finishMinute": 2030,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 3660,
+              "finishMinute": 2015,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 3660,
+              "finishMinute": 2027,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 3660,
+              "finishMinute": 2035,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 3660,
+              "finishMinute": 934,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 3660,
+              "finishMinute": 909,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 3660,
+              "finishMinute": 933,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 3660,
+              "finishMinute": 912,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 3660,
+              "finishMinute": 961,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 3660,
+              "finishMinute": 2024,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 3660,
+              "finishMinute": 1051,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 3660,
+              "finishMinute": 892,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 3780,
+              "finishMinute": 986,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 3780,
+              "finishMinute": 888,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 3780,
+              "finishMinute": 2020,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 3780,
+              "finishMinute": 859,
+              "late": false
+            },
+            {
+              "id": "129",
+              "dueMinute": 3780,
+              "finishMinute": 1036,
+              "late": false
+            },
+            {
+              "id": "130",
+              "dueMinute": 3780,
+              "finishMinute": 938,
+              "late": false
+            }
+          ]
+        },
+        {
+          "name": "ML · Простой",
+          "orders": 30,
+          "operations": 244,
+          "medianSeconds": 0.0968474,
+          "sampleSeconds": [
+            0.1047728,
+            0.1066848,
+            0.0968474,
+            0.0972473,
+            0.0931666,
+            0.0947932,
+            0.0964308
+          ],
+          "finishMinute": 2179,
+          "finishLabel": "второй день, 12:19",
+          "idleMinutes": 665,
+          "capacityMinutes": 4176,
+          "idlePercent": 15.92432950191571,
+          "lateOrders": 0,
+          "lateMinutes": 0,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 2190,
+              "finishMinute": 1035,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 2190,
+              "finishMinute": 917,
+              "late": false
+            },
+            {
+              "id": "103",
+              "dueMinute": 2190,
+              "finishMinute": 1037,
+              "late": false
+            },
+            {
+              "id": "104",
+              "dueMinute": 2190,
+              "finishMinute": 1032,
+              "late": false
+            },
+            {
+              "id": "105",
+              "dueMinute": 2190,
+              "finishMinute": 938,
+              "late": false
+            },
+            {
+              "id": "106",
+              "dueMinute": 2190,
+              "finishMinute": 891,
+              "late": false
+            },
+            {
+              "id": "107",
+              "dueMinute": 2190,
+              "finishMinute": 984,
+              "late": false
+            },
+            {
+              "id": "108",
+              "dueMinute": 2190,
+              "finishMinute": 981,
+              "late": false
+            },
+            {
+              "id": "109",
+              "dueMinute": 2190,
+              "finishMinute": 2003,
+              "late": false
+            },
+            {
+              "id": "110",
+              "dueMinute": 2190,
+              "finishMinute": 2007,
+              "late": false
+            },
+            {
+              "id": "111",
+              "dueMinute": 2190,
+              "finishMinute": 2003,
+              "late": false
+            },
+            {
+              "id": "112",
+              "dueMinute": 2190,
+              "finishMinute": 881,
+              "late": false
+            },
+            {
+              "id": "113",
+              "dueMinute": 3660,
+              "finishMinute": 2083,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 3660,
+              "finishMinute": 2087,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 3660,
+              "finishMinute": 2128,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 3660,
+              "finishMinute": 2179,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 3660,
+              "finishMinute": 2131,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 3660,
+              "finishMinute": 2131,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 3660,
+              "finishMinute": 2067,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 3660,
+              "finishMinute": 2064,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 3660,
+              "finishMinute": 933,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 3660,
+              "finishMinute": 954,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 3660,
+              "finishMinute": 2078,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 3660,
+              "finishMinute": 973,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 3780,
+              "finishMinute": 950,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 3780,
+              "finishMinute": 2084,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 3780,
+              "finishMinute": 968,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 3780,
+              "finishMinute": 988,
+              "late": false
+            },
+            {
+              "id": "129",
+              "dueMinute": 3780,
+              "finishMinute": 958,
+              "late": false
+            },
+            {
+              "id": "130",
+              "dueMinute": 3780,
+              "finishMinute": 2090,
+              "late": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Выдачи на сутки раньше",
+      "input": "pressure.json",
+      "calendarSha256": "74A71F1CB082750E8C45721A6D94A141EF7AAEFD6C7EFC87C473048AED8E567D",
+      "methods": [
+        {
+          "name": "Всё пораньше с выравниванием",
+          "orders": 30,
+          "operations": 244,
+          "medianSeconds": 0.0149245,
+          "sampleSeconds": [
+            0.0221709,
+            0.0210295,
+            0.013008,
+            0.0149245,
+            0.0147367,
+            0.0145745,
+            0.028654
+          ],
+          "finishMinute": 5364,
+          "finishLabel": "четвёртый день, 17:24",
+          "idleMinutes": 9003,
+          "capacityMinutes": 12514,
+          "idlePercent": 71.94342336583027,
+          "lateOrders": 28,
+          "lateMinutes": 42601,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 750,
+              "finishMinute": 603,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 750,
+              "finishMinute": 716,
+              "late": false
+            },
+            {
+              "id": "103",
+              "dueMinute": 750,
+              "finishMinute": 794,
+              "late": true
+            },
+            {
+              "id": "104",
+              "dueMinute": 750,
+              "finishMinute": 879,
+              "late": true
+            },
+            {
+              "id": "105",
+              "dueMinute": 750,
+              "finishMinute": 965,
+              "late": true
+            },
+            {
+              "id": "106",
+              "dueMinute": 750,
+              "finishMinute": 1058,
+              "late": true
+            },
+            {
+              "id": "107",
+              "dueMinute": 750,
+              "finishMinute": 1985,
+              "late": true
+            },
+            {
+              "id": "108",
+              "dueMinute": 750,
+              "finishMinute": 2060,
+              "late": true
+            },
+            {
+              "id": "109",
+              "dueMinute": 750,
+              "finishMinute": 2122,
+              "late": true
+            },
+            {
+              "id": "110",
+              "dueMinute": 750,
+              "finishMinute": 2188,
+              "late": true
+            },
+            {
+              "id": "111",
+              "dueMinute": 750,
+              "finishMinute": 2249,
+              "late": true
+            },
+            {
+              "id": "112",
+              "dueMinute": 750,
+              "finishMinute": 2312,
+              "late": true
+            },
+            {
+              "id": "113",
+              "dueMinute": 2220,
+              "finishMinute": 2386,
+              "late": true
+            },
+            {
+              "id": "114",
+              "dueMinute": 2220,
+              "finishMinute": 2450,
+              "late": true
+            },
+            {
+              "id": "115",
+              "dueMinute": 2220,
+              "finishMinute": 2516,
+              "late": true
+            },
+            {
+              "id": "116",
+              "dueMinute": 2220,
+              "finishMinute": 3508,
+              "late": true
+            },
+            {
+              "id": "117",
+              "dueMinute": 2220,
+              "finishMinute": 3568,
+              "late": true
+            },
+            {
+              "id": "118",
+              "dueMinute": 2220,
+              "finishMinute": 3629,
+              "late": true
+            },
+            {
+              "id": "119",
+              "dueMinute": 2220,
+              "finishMinute": 3690,
+              "late": true
+            },
+            {
+              "id": "120",
+              "dueMinute": 2220,
+              "finishMinute": 3752,
+              "late": true
+            },
+            {
+              "id": "121",
+              "dueMinute": 2220,
+              "finishMinute": 3824,
+              "late": true
+            },
+            {
+              "id": "122",
+              "dueMinute": 2220,
+              "finishMinute": 3898,
+              "late": true
+            },
+            {
+              "id": "123",
+              "dueMinute": 2220,
+              "finishMinute": 4865,
+              "late": true
+            },
+            {
+              "id": "124",
+              "dueMinute": 2220,
+              "finishMinute": 4939,
+              "late": true
+            },
+            {
+              "id": "125",
+              "dueMinute": 2340,
+              "finishMinute": 5017,
+              "late": true
+            },
+            {
+              "id": "126",
+              "dueMinute": 2340,
+              "finishMinute": 5080,
+              "late": true
+            },
+            {
+              "id": "127",
+              "dueMinute": 2340,
+              "finishMinute": 5153,
+              "late": true
+            },
+            {
+              "id": "128",
+              "dueMinute": 2340,
+              "finishMinute": 5224,
+              "late": true
+            },
+            {
+              "id": "129",
+              "dueMinute": 2340,
+              "finishMinute": 5306,
+              "late": true
+            },
+            {
+              "id": "130",
+              "dueMinute": 2340,
+              "finishMinute": 5364,
+              "late": true
+            }
+          ]
+        },
+        {
+          "name": "ABC",
+          "orders": 30,
+          "operations": 244,
+          "medianSeconds": 3.0340369,
+          "sampleSeconds": [
+            3.4438031,
+            3.2972343,
+            3.0340369,
+            3.1091797,
+            2.8780918,
+            2.8493702,
+            2.928683
+          ],
+          "finishMinute": 2074,
+          "finishLabel": "второй день, 10:34",
+          "idleMinutes": 487,
+          "capacityMinutes": 3998,
+          "idlePercent": 12.181090545272637,
+          "lateOrders": 4,
+          "lateMinutes": 232,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 750,
+              "finishMinute": 610,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 750,
+              "finishMinute": 892,
+              "late": true
+            },
+            {
+              "id": "103",
+              "dueMinute": 750,
+              "finishMinute": 725,
+              "late": false
+            },
+            {
+              "id": "104",
+              "dueMinute": 750,
+              "finishMinute": 753,
+              "late": true
+            },
+            {
+              "id": "105",
+              "dueMinute": 750,
+              "finishMinute": 772,
+              "late": true
+            },
+            {
+              "id": "106",
+              "dueMinute": 750,
+              "finishMinute": 815,
+              "late": true
+            },
+            {
+              "id": "107",
+              "dueMinute": 750,
+              "finishMinute": 670,
+              "late": false
+            },
+            {
+              "id": "108",
+              "dueMinute": 750,
+              "finishMinute": 716,
+              "late": false
+            },
+            {
+              "id": "109",
+              "dueMinute": 750,
+              "finishMinute": 602,
+              "late": false
+            },
+            {
+              "id": "110",
+              "dueMinute": 750,
+              "finishMinute": 653,
+              "late": false
+            },
+            {
+              "id": "111",
+              "dueMinute": 750,
+              "finishMinute": 628,
+              "late": false
+            },
+            {
+              "id": "112",
+              "dueMinute": 750,
+              "finishMinute": 620,
+              "late": false
+            },
+            {
+              "id": "113",
+              "dueMinute": 2220,
+              "finishMinute": 1037,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 2220,
+              "finishMinute": 937,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 2220,
+              "finishMinute": 989,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 2220,
+              "finishMinute": 1989,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 2220,
+              "finishMinute": 940,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 2220,
+              "finishMinute": 941,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 2220,
+              "finishMinute": 835,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 2220,
+              "finishMinute": 943,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 2220,
+              "finishMinute": 992,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 2220,
+              "finishMinute": 1040,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 2220,
+              "finishMinute": 1984,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 2220,
+              "finishMinute": 994,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 2340,
+              "finishMinute": 2001,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 2340,
+              "finishMinute": 1988,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 2340,
+              "finishMinute": 1996,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 2340,
+              "finishMinute": 1993,
+              "late": false
+            },
+            {
+              "id": "129",
+              "dueMinute": 2340,
+              "finishMinute": 2074,
+              "late": false
+            },
+            {
+              "id": "130",
+              "dueMinute": 2340,
+              "finishMinute": 1991,
+              "late": false
+            }
+          ]
+        },
+        {
+          "name": "Пооперационное выравнивание",
+          "orders": 30,
+          "operations": 244,
+          "medianSeconds": 0.0329781,
+          "sampleSeconds": [
+            0.0284599,
+            0.0433655,
+            0.0473578,
+            0.0326947,
+            0.0329781,
+            0.0362644,
+            0.030444
+          ],
+          "finishMinute": 2080,
+          "finishLabel": "второй день, 10:40",
+          "idleMinutes": 485,
+          "capacityMinutes": 3996,
+          "idlePercent": 12.137137137137136,
+          "lateOrders": 8,
+          "lateMinutes": 749,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 750,
+              "finishMinute": 603,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 750,
+              "finishMinute": 658,
+              "late": false
+            },
+            {
+              "id": "103",
+              "dueMinute": 750,
+              "finishMinute": 703,
+              "late": false
+            },
+            {
+              "id": "104",
+              "dueMinute": 750,
+              "finishMinute": 707,
+              "late": false
+            },
+            {
+              "id": "105",
+              "dueMinute": 750,
+              "finishMinute": 753,
+              "late": true
+            },
+            {
+              "id": "106",
+              "dueMinute": 750,
+              "finishMinute": 802,
+              "late": true
+            },
+            {
+              "id": "107",
+              "dueMinute": 750,
+              "finishMinute": 830,
+              "late": true
+            },
+            {
+              "id": "108",
+              "dueMinute": 750,
+              "finishMinute": 851,
+              "late": true
+            },
+            {
+              "id": "109",
+              "dueMinute": 750,
+              "finishMinute": 851,
+              "late": true
+            },
+            {
+              "id": "110",
+              "dueMinute": 750,
+              "finishMinute": 881,
+              "late": true
+            },
+            {
+              "id": "111",
+              "dueMinute": 750,
+              "finishMinute": 880,
+              "late": true
+            },
+            {
+              "id": "112",
+              "dueMinute": 750,
+              "finishMinute": 901,
+              "late": true
+            },
+            {
+              "id": "113",
+              "dueMinute": 2220,
+              "finishMinute": 930,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 2220,
+              "finishMinute": 930,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 2220,
+              "finishMinute": 952,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 2220,
+              "finishMinute": 982,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 2220,
+              "finishMinute": 980,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 2220,
+              "finishMinute": 1001,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 2220,
+              "finishMinute": 1001,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 2220,
+              "finishMinute": 1030,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 2220,
+              "finishMinute": 1032,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 2220,
+              "finishMinute": 1053,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 2220,
+              "finishMinute": 1985,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 2220,
+              "finishMinute": 1989,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 2340,
+              "finishMinute": 1993,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 2340,
+              "finishMinute": 1993,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 2340,
+              "finishMinute": 1998,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 2340,
+              "finishMinute": 2000,
+              "late": false
+            },
+            {
+              "id": "129",
+              "dueMinute": 2340,
+              "finishMinute": 2078,
+              "late": false
+            },
+            {
+              "id": "130",
+              "dueMinute": 2340,
+              "finishMinute": 2080,
+              "late": false
+            }
+          ]
+        },
+        {
+          "name": "ML · Просрочка",
+          "orders": 30,
+          "operations": 244,
+          "medianSeconds": 0.0983513,
+          "sampleSeconds": [
+            0.080743,
+            0.1063041,
+            0.0988707,
+            0.1011176,
+            0.0916834,
+            0.0983513,
+            0.0930723
+          ],
+          "finishMinute": 2067,
+          "finishLabel": "второй день, 10:27",
+          "idleMinutes": 719,
+          "capacityMinutes": 4230,
+          "idlePercent": 16.997635933806148,
+          "lateOrders": 4,
+          "lateMinutes": 1511,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 750,
+              "finishMinute": 603,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 750,
+              "finishMinute": 857,
+              "late": true
+            },
+            {
+              "id": "103",
+              "dueMinute": 750,
+              "finishMinute": 758,
+              "late": true
+            },
+            {
+              "id": "104",
+              "dueMinute": 750,
+              "finishMinute": 738,
+              "late": false
+            },
+            {
+              "id": "105",
+              "dueMinute": 750,
+              "finishMinute": 1990,
+              "late": true
+            },
+            {
+              "id": "106",
+              "dueMinute": 750,
+              "finishMinute": 906,
+              "late": true
+            },
+            {
+              "id": "107",
+              "dueMinute": 750,
+              "finishMinute": 675,
+              "late": false
+            },
+            {
+              "id": "108",
+              "dueMinute": 750,
+              "finishMinute": 703,
+              "late": false
+            },
+            {
+              "id": "109",
+              "dueMinute": 750,
+              "finishMinute": 612,
+              "late": false
+            },
+            {
+              "id": "110",
+              "dueMinute": 750,
+              "finishMinute": 654,
+              "late": false
+            },
+            {
+              "id": "111",
+              "dueMinute": 750,
+              "finishMinute": 623,
+              "late": false
+            },
+            {
+              "id": "112",
+              "dueMinute": 750,
+              "finishMinute": 634,
+              "late": false
+            },
+            {
+              "id": "113",
+              "dueMinute": 2220,
+              "finishMinute": 2021,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 2220,
+              "finishMinute": 1041,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 2220,
+              "finishMinute": 1053,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 2220,
+              "finishMinute": 2067,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 2220,
+              "finishMinute": 1037,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 2220,
+              "finishMinute": 1038,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 2220,
+              "finishMinute": 1030,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 2220,
+              "finishMinute": 1040,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 2220,
+              "finishMinute": 1049,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 2220,
+              "finishMinute": 1985,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 2220,
+              "finishMinute": 2016,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 2220,
+              "finishMinute": 1035,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 2340,
+              "finishMinute": 2000,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 2340,
+              "finishMinute": 1049,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 2340,
+              "finishMinute": 1061,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 2340,
+              "finishMinute": 1063,
+              "late": false
+            },
+            {
+              "id": "129",
+              "dueMinute": 2340,
+              "finishMinute": 1994,
+              "late": false
+            },
+            {
+              "id": "130",
+              "dueMinute": 2340,
+              "finishMinute": 1996,
+              "late": false
+            }
+          ]
+        },
+        {
+          "name": "ML · Простой",
+          "orders": 30,
+          "operations": 244,
+          "medianSeconds": 0.1057351,
+          "sampleSeconds": [
+            0.100196,
+            0.1100759,
+            0.1057351,
+            0.1057385,
+            0.1073061,
+            0.0962409,
+            0.1027981
+          ],
+          "finishMinute": 2076,
+          "finishLabel": "второй день, 10:36",
+          "idleMinutes": 913,
+          "capacityMinutes": 4424,
+          "idlePercent": 20.637432188065098,
+          "lateOrders": 6,
+          "lateMinutes": 2203,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 750,
+              "finishMinute": 1033,
+              "late": true
+            },
+            {
+              "id": "102",
+              "dueMinute": 750,
+              "finishMinute": 783,
+              "late": true
+            },
+            {
+              "id": "103",
+              "dueMinute": 750,
+              "finishMinute": 1988,
+              "late": true
+            },
+            {
+              "id": "104",
+              "dueMinute": 750,
+              "finishMinute": 1037,
+              "late": true
+            },
+            {
+              "id": "105",
+              "dueMinute": 750,
+              "finishMinute": 727,
+              "late": false
+            },
+            {
+              "id": "106",
+              "dueMinute": 750,
+              "finishMinute": 822,
+              "late": true
+            },
+            {
+              "id": "107",
+              "dueMinute": 750,
+              "finishMinute": 1040,
+              "late": true
+            },
+            {
+              "id": "108",
+              "dueMinute": 750,
+              "finishMinute": 701,
+              "late": false
+            },
+            {
+              "id": "109",
+              "dueMinute": 750,
+              "finishMinute": 680,
+              "late": false
+            },
+            {
+              "id": "110",
+              "dueMinute": 750,
+              "finishMinute": 660,
+              "late": false
+            },
+            {
+              "id": "111",
+              "dueMinute": 750,
+              "finishMinute": 618,
+              "late": false
+            },
+            {
+              "id": "112",
+              "dueMinute": 750,
+              "finishMinute": 609,
+              "late": false
+            },
+            {
+              "id": "113",
+              "dueMinute": 2220,
+              "finishMinute": 1048,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 2220,
+              "finishMinute": 2008,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 2220,
+              "finishMinute": 1052,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 2220,
+              "finishMinute": 1057,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 2220,
+              "finishMinute": 2014,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 2220,
+              "finishMinute": 2011,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 2220,
+              "finishMinute": 2014,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 2220,
+              "finishMinute": 2011,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 2220,
+              "finishMinute": 1062,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 2220,
+              "finishMinute": 1076,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 2220,
+              "finishMinute": 1996,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 2220,
+              "finishMinute": 2008,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 2340,
+              "finishMinute": 2000,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 2340,
+              "finishMinute": 2017,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 2340,
+              "finishMinute": 1991,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 2340,
+              "finishMinute": 1984,
+              "late": false
+            },
+            {
+              "id": "129",
+              "dueMinute": 2340,
+              "finishMinute": 2005,
+              "late": false
+            },
+            {
+              "id": "130",
+              "dueMinute": 2340,
+              "finishMinute": 2076,
+              "late": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Сценический сценарий",
+      "input": "demo.json",
+      "calendarSha256": "74A71F1CB082750E8C45721A6D94A141EF7AAEFD6C7EFC87C473048AED8E567D",
+      "methods": [
+        {
+          "name": "Всё пораньше с выравниванием",
+          "orders": 28,
+          "operations": 228,
+          "medianSeconds": 0.0157819,
+          "sampleSeconds": [
+            0.0116374,
+            0.0197406,
+            0.0157819,
+            0.0171116,
+            0.0078668,
+            0.021566,
+            0.0087932
+          ],
+          "finishMinute": 5224,
+          "finishLabel": "четвёртый день, 15:04",
+          "idleMinutes": 8379,
+          "capacityMinutes": 11670,
+          "idlePercent": 71.79948586118252,
+          "lateOrders": 26,
+          "lateMinutes": 44681,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 750,
+              "finishMinute": 603,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 750,
+              "finishMinute": 716,
+              "late": false
+            },
+            {
+              "id": "103",
+              "dueMinute": 750,
+              "finishMinute": 794,
+              "late": true
+            },
+            {
+              "id": "104",
+              "dueMinute": 750,
+              "finishMinute": 879,
+              "late": true
+            },
+            {
+              "id": "105",
+              "dueMinute": 750,
+              "finishMinute": 965,
+              "late": true
+            },
+            {
+              "id": "106",
+              "dueMinute": 750,
+              "finishMinute": 1058,
+              "late": true
+            },
+            {
+              "id": "107",
+              "dueMinute": 750,
+              "finishMinute": 1985,
+              "late": true
+            },
+            {
+              "id": "108",
+              "dueMinute": 750,
+              "finishMinute": 2060,
+              "late": true
+            },
+            {
+              "id": "109",
+              "dueMinute": 750,
+              "finishMinute": 2122,
+              "late": true
+            },
+            {
+              "id": "110",
+              "dueMinute": 750,
+              "finishMinute": 2188,
+              "late": true
+            },
+            {
+              "id": "111",
+              "dueMinute": 990,
+              "finishMinute": 2249,
+              "late": true
+            },
+            {
+              "id": "112",
+              "dueMinute": 990,
+              "finishMinute": 2312,
+              "late": true
+            },
+            {
+              "id": "113",
+              "dueMinute": 990,
+              "finishMinute": 2386,
+              "late": true
+            },
+            {
+              "id": "114",
+              "dueMinute": 990,
+              "finishMinute": 2450,
+              "late": true
+            },
+            {
+              "id": "115",
+              "dueMinute": 990,
+              "finishMinute": 2516,
+              "late": true
+            },
+            {
+              "id": "116",
+              "dueMinute": 990,
+              "finishMinute": 3508,
+              "late": true
+            },
+            {
+              "id": "117",
+              "dueMinute": 990,
+              "finishMinute": 3568,
+              "late": true
+            },
+            {
+              "id": "118",
+              "dueMinute": 990,
+              "finishMinute": 3629,
+              "late": true
+            },
+            {
+              "id": "119",
+              "dueMinute": 990,
+              "finishMinute": 3690,
+              "late": true
+            },
+            {
+              "id": "120",
+              "dueMinute": 2280,
+              "finishMinute": 3752,
+              "late": true
+            },
+            {
+              "id": "121",
+              "dueMinute": 2280,
+              "finishMinute": 3824,
+              "late": true
+            },
+            {
+              "id": "122",
+              "dueMinute": 2280,
+              "finishMinute": 3898,
+              "late": true
+            },
+            {
+              "id": "123",
+              "dueMinute": 2280,
+              "finishMinute": 4865,
+              "late": true
+            },
+            {
+              "id": "124",
+              "dueMinute": 2280,
+              "finishMinute": 4939,
+              "late": true
+            },
+            {
+              "id": "125",
+              "dueMinute": 2280,
+              "finishMinute": 5017,
+              "late": true
+            },
+            {
+              "id": "126",
+              "dueMinute": 2280,
+              "finishMinute": 5080,
+              "late": true
+            },
+            {
+              "id": "127",
+              "dueMinute": 2280,
+              "finishMinute": 5153,
+              "late": true
+            },
+            {
+              "id": "128",
+              "dueMinute": 2280,
+              "finishMinute": 5224,
+              "late": true
+            }
+          ]
+        },
+        {
+          "name": "ABC",
+          "orders": 28,
+          "operations": 228,
+          "medianSeconds": 2.2683187,
+          "sampleSeconds": [
+            2.2683514,
+            2.2474887,
+            2.2451024,
+            2.3599756,
+            2.3040878,
+            2.264666,
+            2.2683187
+          ],
+          "finishMinute": 1992,
+          "finishLabel": "второй день, 09:12",
+          "idleMinutes": 231,
+          "capacityMinutes": 3522,
+          "idlePercent": 6.558773424190801,
+          "lateOrders": 3,
+          "lateMinutes": 409,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 750,
+              "finishMinute": 762,
+              "late": true
+            },
+            {
+              "id": "102",
+              "dueMinute": 750,
+              "finishMinute": 822,
+              "late": true
+            },
+            {
+              "id": "103",
+              "dueMinute": 750,
+              "finishMinute": 740,
+              "late": false
+            },
+            {
+              "id": "104",
+              "dueMinute": 750,
+              "finishMinute": 635,
+              "late": false
+            },
+            {
+              "id": "105",
+              "dueMinute": 750,
+              "finishMinute": 679,
+              "late": false
+            },
+            {
+              "id": "106",
+              "dueMinute": 750,
+              "finishMinute": 1075,
+              "late": true
+            },
+            {
+              "id": "107",
+              "dueMinute": 750,
+              "finishMinute": 614,
+              "late": false
+            },
+            {
+              "id": "108",
+              "dueMinute": 750,
+              "finishMinute": 688,
+              "late": false
+            },
+            {
+              "id": "109",
+              "dueMinute": 750,
+              "finishMinute": 747,
+              "late": false
+            },
+            {
+              "id": "110",
+              "dueMinute": 750,
+              "finishMinute": 713,
+              "late": false
+            },
+            {
+              "id": "111",
+              "dueMinute": 990,
+              "finishMinute": 864,
+              "late": false
+            },
+            {
+              "id": "112",
+              "dueMinute": 990,
+              "finishMinute": 968,
+              "late": false
+            },
+            {
+              "id": "113",
+              "dueMinute": 990,
+              "finishMinute": 869,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 990,
+              "finishMinute": 918,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 990,
+              "finishMinute": 922,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 990,
+              "finishMinute": 916,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 990,
+              "finishMinute": 919,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 990,
+              "finishMinute": 966,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 990,
+              "finishMinute": 963,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 2280,
+              "finishMinute": 1065,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 2280,
+              "finishMinute": 1040,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 2280,
+              "finishMinute": 1992,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 2280,
+              "finishMinute": 1984,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 2280,
+              "finishMinute": 1989,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 2280,
+              "finishMinute": 1032,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 2280,
+              "finishMinute": 1987,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 2280,
+              "finishMinute": 1035,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 2280,
+              "finishMinute": 1984,
+              "late": false
+            }
+          ]
+        },
+        {
+          "name": "Пооперационное выравнивание",
+          "orders": 28,
+          "operations": 228,
+          "medianSeconds": 0.0306175,
+          "sampleSeconds": [
+            0.0410604,
+            0.0216033,
+            0.0240441,
+            0.021913,
+            0.0306175,
+            0.0614995,
+            0.0347179
+          ],
+          "finishMinute": 2000,
+          "finishLabel": "второй день, 09:20",
+          "idleMinutes": 327,
+          "capacityMinutes": 3618,
+          "idlePercent": 9.038142620232172,
+          "lateOrders": 8,
+          "lateMinutes": 490,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 750,
+              "finishMinute": 603,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 750,
+              "finishMinute": 658,
+              "late": false
+            },
+            {
+              "id": "103",
+              "dueMinute": 750,
+              "finishMinute": 703,
+              "late": false
+            },
+            {
+              "id": "104",
+              "dueMinute": 750,
+              "finishMinute": 707,
+              "late": false
+            },
+            {
+              "id": "105",
+              "dueMinute": 750,
+              "finishMinute": 753,
+              "late": true
+            },
+            {
+              "id": "106",
+              "dueMinute": 750,
+              "finishMinute": 802,
+              "late": true
+            },
+            {
+              "id": "107",
+              "dueMinute": 750,
+              "finishMinute": 830,
+              "late": true
+            },
+            {
+              "id": "108",
+              "dueMinute": 750,
+              "finishMinute": 851,
+              "late": true
+            },
+            {
+              "id": "109",
+              "dueMinute": 750,
+              "finishMinute": 851,
+              "late": true
+            },
+            {
+              "id": "110",
+              "dueMinute": 750,
+              "finishMinute": 881,
+              "late": true
+            },
+            {
+              "id": "111",
+              "dueMinute": 990,
+              "finishMinute": 880,
+              "late": false
+            },
+            {
+              "id": "112",
+              "dueMinute": 990,
+              "finishMinute": 901,
+              "late": false
+            },
+            {
+              "id": "113",
+              "dueMinute": 990,
+              "finishMinute": 930,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 990,
+              "finishMinute": 930,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 990,
+              "finishMinute": 952,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 990,
+              "finishMinute": 982,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 990,
+              "finishMinute": 980,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 990,
+              "finishMinute": 1001,
+              "late": true
+            },
+            {
+              "id": "119",
+              "dueMinute": 990,
+              "finishMinute": 1001,
+              "late": true
+            },
+            {
+              "id": "120",
+              "dueMinute": 2280,
+              "finishMinute": 1030,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 2280,
+              "finishMinute": 1032,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 2280,
+              "finishMinute": 1053,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 2280,
+              "finishMinute": 1985,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 2280,
+              "finishMinute": 1989,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 2280,
+              "finishMinute": 1993,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 2280,
+              "finishMinute": 1993,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 2280,
+              "finishMinute": 1998,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 2280,
+              "finishMinute": 2000,
+              "late": false
+            }
+          ]
+        },
+        {
+          "name": "ML · Просрочка",
+          "orders": 28,
+          "operations": 228,
+          "medianSeconds": 0.0920766,
+          "sampleSeconds": [
+            0.0769963,
+            0.089372,
+            0.0917173,
+            0.0966594,
+            0.0920766,
+            0.1178629,
+            0.1198561
+          ],
+          "finishMinute": 2012,
+          "finishLabel": "второй день, 09:32",
+          "idleMinutes": 585,
+          "capacityMinutes": 3876,
+          "idlePercent": 15.092879256965944,
+          "lateOrders": 9,
+          "lateMinutes": 2162,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 750,
+              "finishMinute": 612,
+              "late": false
+            },
+            {
+              "id": "102",
+              "dueMinute": 750,
+              "finishMinute": 1998,
+              "late": true
+            },
+            {
+              "id": "103",
+              "dueMinute": 750,
+              "finishMinute": 914,
+              "late": true
+            },
+            {
+              "id": "104",
+              "dueMinute": 750,
+              "finishMinute": 879,
+              "late": true
+            },
+            {
+              "id": "105",
+              "dueMinute": 750,
+              "finishMinute": 958,
+              "late": true
+            },
+            {
+              "id": "106",
+              "dueMinute": 750,
+              "finishMinute": 1047,
+              "late": true
+            },
+            {
+              "id": "107",
+              "dueMinute": 750,
+              "finishMinute": 797,
+              "late": true
+            },
+            {
+              "id": "108",
+              "dueMinute": 750,
+              "finishMinute": 807,
+              "late": true
+            },
+            {
+              "id": "109",
+              "dueMinute": 750,
+              "finishMinute": 754,
+              "late": true
+            },
+            {
+              "id": "110",
+              "dueMinute": 750,
+              "finishMinute": 758,
+              "late": true
+            },
+            {
+              "id": "111",
+              "dueMinute": 990,
+              "finishMinute": 640,
+              "late": false
+            },
+            {
+              "id": "112",
+              "dueMinute": 990,
+              "finishMinute": 604,
+              "late": false
+            },
+            {
+              "id": "113",
+              "dueMinute": 990,
+              "finishMinute": 747,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 990,
+              "finishMinute": 657,
+              "late": false
+            },
+            {
+              "id": "115",
+              "dueMinute": 990,
+              "finishMinute": 708,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 990,
+              "finishMinute": 849,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 990,
+              "finishMinute": 697,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 990,
+              "finishMinute": 662,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 990,
+              "finishMinute": 704,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 2280,
+              "finishMinute": 1046,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 2280,
+              "finishMinute": 1985,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 2280,
+              "finishMinute": 2012,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 2280,
+              "finishMinute": 2007,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 2280,
+              "finishMinute": 997,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 2280,
+              "finishMinute": 2003,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 2280,
+              "finishMinute": 1983,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 2280,
+              "finishMinute": 1988,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 2280,
+              "finishMinute": 984,
+              "late": false
+            }
+          ]
+        },
+        {
+          "name": "ML · Простой",
+          "orders": 28,
+          "operations": 228,
+          "medianSeconds": 0.1022155,
+          "sampleSeconds": [
+            0.1116697,
+            0.0955819,
+            0.1003501,
+            0.1022155,
+            0.1196025,
+            0.1146204,
+            0.0999457
+          ],
+          "finishMinute": 2004,
+          "finishLabel": "второй день, 09:24",
+          "idleMinutes": 405,
+          "capacityMinutes": 3696,
+          "idlePercent": 10.957792207792208,
+          "lateOrders": 12,
+          "lateMinutes": 1301,
+          "technologyWarnings": 0,
+          "capacityWarnings": 0,
+          "invalidDependencyWarnings": 0,
+          "orderResults": [
+            {
+              "id": "101",
+              "dueMinute": 750,
+              "finishMinute": 787,
+              "late": true
+            },
+            {
+              "id": "102",
+              "dueMinute": 750,
+              "finishMinute": 914,
+              "late": true
+            },
+            {
+              "id": "103",
+              "dueMinute": 750,
+              "finishMinute": 946,
+              "late": true
+            },
+            {
+              "id": "104",
+              "dueMinute": 750,
+              "finishMinute": 896,
+              "late": true
+            },
+            {
+              "id": "105",
+              "dueMinute": 750,
+              "finishMinute": 754,
+              "late": true
+            },
+            {
+              "id": "106",
+              "dueMinute": 750,
+              "finishMinute": 996,
+              "late": true
+            },
+            {
+              "id": "107",
+              "dueMinute": 750,
+              "finishMinute": 888,
+              "late": true
+            },
+            {
+              "id": "108",
+              "dueMinute": 750,
+              "finishMinute": 782,
+              "late": true
+            },
+            {
+              "id": "109",
+              "dueMinute": 750,
+              "finishMinute": 1012,
+              "late": true
+            },
+            {
+              "id": "110",
+              "dueMinute": 750,
+              "finishMinute": 713,
+              "late": false
+            },
+            {
+              "id": "111",
+              "dueMinute": 990,
+              "finishMinute": 994,
+              "late": true
+            },
+            {
+              "id": "112",
+              "dueMinute": 990,
+              "finishMinute": 1008,
+              "late": true
+            },
+            {
+              "id": "113",
+              "dueMinute": 990,
+              "finishMinute": 682,
+              "late": false
+            },
+            {
+              "id": "114",
+              "dueMinute": 990,
+              "finishMinute": 1044,
+              "late": true
+            },
+            {
+              "id": "115",
+              "dueMinute": 990,
+              "finishMinute": 663,
+              "late": false
+            },
+            {
+              "id": "116",
+              "dueMinute": 990,
+              "finishMinute": 915,
+              "late": false
+            },
+            {
+              "id": "117",
+              "dueMinute": 990,
+              "finishMinute": 660,
+              "late": false
+            },
+            {
+              "id": "118",
+              "dueMinute": 990,
+              "finishMinute": 730,
+              "late": false
+            },
+            {
+              "id": "119",
+              "dueMinute": 990,
+              "finishMinute": 730,
+              "late": false
+            },
+            {
+              "id": "120",
+              "dueMinute": 2280,
+              "finishMinute": 1996,
+              "late": false
+            },
+            {
+              "id": "121",
+              "dueMinute": 2280,
+              "finishMinute": 1989,
+              "late": false
+            },
+            {
+              "id": "122",
+              "dueMinute": 2280,
+              "finishMinute": 1992,
+              "late": false
+            },
+            {
+              "id": "123",
+              "dueMinute": 2280,
+              "finishMinute": 1070,
+              "late": false
+            },
+            {
+              "id": "124",
+              "dueMinute": 2280,
+              "finishMinute": 2001,
+              "late": false
+            },
+            {
+              "id": "125",
+              "dueMinute": 2280,
+              "finishMinute": 1985,
+              "late": false
+            },
+            {
+              "id": "126",
+              "dueMinute": 2280,
+              "finishMinute": 2004,
+              "late": false
+            },
+            {
+              "id": "127",
+              "dueMinute": 2280,
+              "finishMinute": 1997,
+              "late": false
+            },
+            {
+              "id": "128",
+              "dueMinute": 2280,
+              "finishMinute": 2001,
+              "late": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "isolatedProcessPerScenario": true
+}

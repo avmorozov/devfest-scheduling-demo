@@ -7,6 +7,9 @@ public interface IOrderGenerator
 
 public interface IResourceGenerator
 {
+    DateOnly StartDate => DateOnly.FromDateTime(
+        TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "Europe/Astrakhan").DateTime);
+
     IReadOnlyList<Resource> Generate();
 }
 
@@ -20,6 +23,10 @@ public interface IOrderAligner
 {
     IReadOnlyList<Operation> Align(
         IReadOnlyList<Operation> plan, IReadOnlyList<Resource> resources, IReadOnlyList<ResourceOrderLink> resourceOrder);
+
+    IReadOnlyList<Operation> AlignInitial(
+        IReadOnlyList<Operation> plan, IReadOnlyList<Resource> resources, IReadOnlyList<ResourceOrderLink> resourceOrder) =>
+        Align(plan, resources, resourceOrder);
 }
 
 public sealed record ResourceOrderLink(string PreviousId, string NextId, int StartLag)

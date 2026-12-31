@@ -11,10 +11,15 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
     <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.0.1" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.2" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Remove="Cases/**/*.cs" />
+    <EmbeddedResource Include="Cases/StartEarly.cs" LogicalName="Demo.StartEarly.cs" />
+    <EmbeddedResource Include="Cases/AlignEarly.cs" LogicalName="Demo.AlignEarly.cs" />
     <EmbeddedResource Include="Cases/Compact/*.cs" LogicalName="Defaults.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Cases/Baseline/*.cs" LogicalName="Baseline.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Cases/Sequential/*.cs" LogicalName="Sequential.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

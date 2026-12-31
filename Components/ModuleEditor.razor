@@ -15,10 +15,12 @@
     [Parameter, EditorRequired] public bool Visible { get; set; }
     [Parameter, EditorRequired] public Func<string, string, bool> OnSave { get; set; } = default!;
 
+    private readonly string editorId = Guid.NewGuid().ToString("N");
     private ElementReference container;
     private IJSObjectReference? module;
     private DotNetObjectReference<ModuleEditor>? self;
     private bool wasVisible;
+    private bool disposed;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -28,19 +30,26 @@
             return;
         }
 
-        if (wasVisible)
+        if (wasVisible || disposed)
             return;
 
         wasVisible = true;
         if (module is null)
         {
-            module = await JS.InvokeAsync<IJSObjectReference>("import", "./editor.js");
+            var imported = await JS.InvokeAsync<IJSObjectReference>("import", "./editor.js");
+            if (disposed || module is not null)
+            {
+                await imported.DisposeAsync();
+                return;
+            }
+
+            module = imported;
             self = DotNetObjectReference.Create(this);
-            await module.InvokeVoidAsync("createEditor", container, Source, self);
+            await module.InvokeVoidAsync("createEditor", editorId, container, Source, self);
         }
         else
         {
-            await module.InvokeVoidAsync("refreshEditor", container);
+            await module.InvokeVoidAsync("refreshEditor", editorId);
         }
     }
 
@@ -49,11 +58,12 @@
 
     public async ValueTask DisposeAsync()
     {
+        disposed = true;
         try
         {
             if (module is not null)
             {
-                await module.InvokeVoidAsync("disposeEditor", container);
+                await module.InvokeVoidAsync("disposeEditor", editorId);
                 await module.DisposeAsync();
             }
         }

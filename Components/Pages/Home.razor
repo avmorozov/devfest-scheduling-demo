@@ -7,8 +7,6 @@
 
 <PageTitle>Кухня расписаний · DevFest</PageTitle>
 
-@{ var violations = Workspace.FindPlanViolations(plan); }
-
 <header class="appbar">
     <div class="shell appbar-inner">
         <div class="identity">
@@ -16,11 +14,15 @@
             <h1 class="product-name">Кухня расписаний</h1>
         </div>
         <div class="actions plan-actions" role="group" aria-label="Действия с планом">
-            <FluentButton Appearance="ButtonAppearance.Primary" role="button" OnClick="Generate"><span class="button-icon icon-play" aria-hidden="true"></span>Построить план</FluentButton>
+            <FluentButton Appearance="ButtonAppearance.Primary" role="button" OnClick="Generate"
+                          Disabled="@buildingPlan" aria-busy="@(buildingPlan ? "true" : "false")">
+                <span class="button-icon @(buildingPlan ? "icon-plan-spinner" : "icon-play")" aria-hidden="true"></span>Построить план
+            </FluentButton>
+            <span class="visually-hidden" role="status">@(buildingPlan ? "Идёт построение плана." : "")</span>
             <FluentButton Appearance="ButtonAppearance.Outline" role="button" OnClick="Align" Disabled="@(plan.Operations.Count == 0)"><span class="button-icon icon-align" aria-hidden="true"></span>Выровнять заказы</FluentButton>
             <FluentButton Appearance="ButtonAppearance.Subtle" role="button" OnClick="Clear" Disabled="@(plan.Operations.Count == 0 && plan.Resources.Count == 0)"><span class="button-icon icon-clear" aria-hidden="true"></span>Очистить план</FluentButton>
-            <details class="algorithm-menu">
-                <summary aria-label="Алгоритмы" title="Алгоритмы">
+            <div class="algorithm-menu">
+                <button type="button" class="algorithm-trigger" popovertarget="algorithm-options" aria-label="Алгоритмы" title="Алгоритмы">
                     <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                         <circle cx="4" cy="10" r="1.5" />
                         <circle cx="10" cy="10" r="1.5" />
@@ -30,13 +32,35 @@
                     {
                         <span class="draft-dot" title="Есть правки для пересборки" aria-label="Есть правки для пересборки"></span>
                     }
-                </summary>
-                <div class="algorithm-options">
-                    <FluentButton Appearance="ButtonAppearance.Subtle" role="button" Disabled="@moduleBusy" OnClick="RebuildAlgorithms">Пересобрать алгоритмы</FluentButton>
+                </button>
+                <div id="algorithm-options" class="algorithm-options" popover="auto" aria-label="Алгоритмы" @ref="algorithmMenu">
+                    <button type="button" class="algorithm-action" disabled="@moduleBusy" popovertarget="algorithm-options" popovertargetaction="hide"
+                            @onclick="RebuildAlgorithms">Пересобрать алгоритмы</button>
                     <label class="folder-picker">
                         Загрузить из папки
-                        <InputFile OnChange="ImportFolder" webkitdirectory="" multiple="multiple" disabled="@moduleBusy" aria-label="Загрузить исходники из папки" title="Соберёт файлы C# из папки и заменит активные модули" />
+                        <InputFile OnChange="ImportFolder" @onclick="CloseAlgorithmMenu" webkitdirectory="" multiple="multiple" disabled="@moduleBusy" aria-label="Загрузить исходники из папки" title="Соберёт файлы C# из папки и заменит активные модули" />
                     </label>
+                    <button type="button" class="algorithm-action" disabled="@moduleBusy" popovertarget="algorithm-options" popovertargetaction="hide"
+                            @onclick="() => ShowScriptSetDialog(ScriptSetAction.Save)">Сохранить набор…</button>
+                    <div class="script-set-list" role="group" aria-label="Сохранённые наборы">
+                        <div class="script-set-heading">Сохранённые наборы</div>
+                        @if (savedScriptSets.Length == 0)
+                        {
+                            <p>Нет сохранённых наборов.</p>
+                        }
+                        @foreach (var name in savedScriptSets)
+                        {
+                            <div class="script-set-row" @key="name">
+                                <button type="button" class="algorithm-action" disabled="@moduleBusy" popovertarget="algorithm-options"
+                                        popovertargetaction="hide" @onclick="() => SelectScriptSet(name)">@name</button>
+                                <button type="button" class="script-set-delete" disabled="@moduleBusy" popovertarget="algorithm-options"
+                                        popovertargetaction="hide" aria-label="@($"Удалить набор «{name}»")" title="Удалить набор"
+                                        @onclick="() => ShowScriptSetDialog(ScriptSetAction.Delete, name)">
+                                    <span class="button-icon icon-delete" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        }
+                    </div>
                     @if (moduleMessage is not null)
                     {
                         <FluentMessageBar Intent="@(moduleError ? MessageBarIntent.Error : MessageBarIntent.Warning)" AllowDismiss="false">@moduleMessage</FluentMessageBar>
@@ -46,7 +70,7 @@
                         }
                     }
                 </div>
-            </details>
+            </div>
         </div>
         <div class="stats" role="group" aria-label="Сводка плана">
             <div><span>Операции</span><strong>@plan.Operations.Count</strong></div>
@@ -65,12 +89,39 @@
     </div>
 </header>
 
+<dialog class="script-set-dialog" aria-labelledby="script-set-title" @ref="scriptSetDialog">
+    <form @onsubmit="ConfirmScriptSetAction" @onsubmit:preventDefault>
+        <h2 id="script-set-title">@ScriptSetTitle</h2>
+        @if (scriptSetAction == ScriptSetAction.Save)
+        {
+            <label for="script-set-name">Название набора</label>
+            <input id="script-set-name" maxlength="80" required autofocus @bind="scriptSetName" @bind:event="oninput" />
+        }
+        else if (scriptSetAction == ScriptSetAction.Delete)
+        {
+            <p>Удалить сохранённый набор «@scriptSetName»?</p>
+        }
+        else
+        {
+            <p>Загрузить набор «@scriptSetName» и заменить несобранные правки в редакторах?</p>
+        }
+        @if (scriptSetError is not null)
+        {
+            <p class="script-set-error" role="alert">@scriptSetError</p>
+        }
+        <div class="actions script-set-dialog-actions">
+            <FluentButton Appearance="ButtonAppearance.Outline" Disabled="@moduleBusy" OnClick="CloseScriptSetDialog">Отмена</FluentButton>
+            <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@moduleBusy" Type="ButtonType.Submit">@ScriptSetConfirmLabel</FluentButton>
+        </div>
+    </form>
+</dialog>
 <main class="shell workbench @(tab is not null && tab != PlanTab && tab != NewTab ? "editor-view" : null)">
-    <FluentTabs @bind-ActiveTabId="tab" Class="workspace-tabs" aria-label="Разделы демо">
+    @* При загрузке набора заново регистрируем панели FluentTabs, включая скрытые. *@
+    <FluentTabs @key="editorGeneration" @bind-ActiveTabId="tab" Class="workspace-tabs" aria-label="Разделы демо">
         <FluentTab Id="@PlanTab" Header="Тестовый стенд">
             <section aria-label="План и заказы">
                 <FluentCard Class="surface chart-card" Appearance="CardAppearance.Outline">
-                    <ScheduleTimeline Plan="plan" StartDate="Workspace.StartDate" Visible="@(tab == PlanTab)"
+                    <ScheduleTimeline Plan="plan" StartDate="plan.StartDate" @key="plan.StartDate" Visible="@(tab == PlanTab)"
                                       IdleByResource="idleByResource" SelectedId="@selectedId" OnSelected="SelectOperation" OnMove="Move" />
                     @if (plan.Operations.Count == 0)
                     {
@@ -174,11 +225,13 @@
             </section>
         </FluentTab>
 
-        @foreach (var (name, source) in sources.Modules)
+        @foreach (var (name, source) in sources.Modules.OrderBy(module => ModuleOrder(module.Key))
+            .ThenBy(module => module.Key, StringComparer.Ordinal))
         {
-            <FluentTab @key="(editorGeneration, name)" Id="@ModuleTab(name)" Header="@TabTitle(name)">
+            var generation = editorGeneration;
+            <FluentTab @key="name" Id="@ModuleTab(name)" Header="@TabTitle(name)">
                 <ModuleEditor Name="@name" Title="@TabTitle(name)" Source="@source"
-                              Visible="@(tab == ModuleTab(name))" OnSave="SaveModuleDraft" />
+                              Visible="@(tab == ModuleTab(name))" OnSave="@((file, text) => SaveModuleDraft(generation, file, text))" />
             </FluentTab>
         }
 
@@ -202,8 +255,29 @@
         </FluentTab>
     </FluentTabs>
     <aside class="workbench-aside" aria-labelledby="warnings-title">
-        <h2 id="warnings-title">Предупреждения</h2>
-        <div class="side-notices" aria-live="polite">
+        <div class="warnings-heading">
+            <h2 id="warnings-title">Предупреждения</h2>
+            <span class="warnings-count" aria-live="polite">@(violations.Length + lateOrders.Count)</span>
+        </div>
+        @if (violations.Length > 0 || lateOrders.Count > 0)
+        {
+            <div class="warning-flags" role="group" aria-label="Группы предупреждений">
+                @foreach (var (group, title, count) in WarningGroups())
+                {
+                    <button class="warning-flag" type="button" @key="group"
+                            aria-expanded="@(expandedWarnings == group ? "true" : "false")" aria-controls="warning-details"
+                            @onclick="() => expandedWarnings = expandedWarnings == group ? null : group">
+                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <path d="M5 18V3m0 1c4-3 6 3 11 0v8c-5 3-7-3-11 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <span>@title</span>
+                        <strong>@count</strong>
+                    </button>
+                }
+            </div>
+        }
+        <div id="warning-details" class="side-notices" role="region" aria-labelledby="warnings-title"
+             @key="expandedWarnings" tabindex="@(expandedWarnings is null ? -1 : 0)">
             @if (violations.Length == 0 && lateOrders.Count == 0)
             {
                 <div class="no-warnings">
@@ -215,15 +289,26 @@
                     <strong>Нарушений нет</strong>
                 </div>
             }
-            @foreach (var violation in violations)
+            @if (expandedWarnings is WarningGroup.Technology or WarningGroup.Capacity)
             {
-                <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">@violation</FluentMessageBar>
+                @foreach (var violation in violations.Where(issue =>
+                    (issue.Kind == PlanViolationKind.Capacity) == (expandedWarnings == WarningGroup.Capacity)))
+                {
+                    <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">@violation.Message</FluentMessageBar>
+                }
             }
-            @foreach (var (id, deadline) in lateOrders)
+            @if (expandedWarnings == WarningGroup.Deadlines)
             {
-                <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">
-                    Заказ №@(id): дедлайн @deadline.ToString("dd.MM HH:mm"), завершение @FormatPlanTime(orderTimes[id].End).
-                </FluentMessageBar>
+                @foreach (var (id, deadline) in lateOrders)
+                {
+                    <FluentMessageBar Intent="MessageBarIntent.Warning" AllowDismiss="false">
+                        <span class="deadline-warning">
+                            <strong>Заказ №@(id) просрочен</strong>
+                            <span>Дедлайн · @deadline.ToString("dd.MM.yy HH:mm")</span>
+                            <span>Завершение · @PlanTime(orderTimes[id].End).ToString("dd.MM.yy HH:mm")</span>
+                        </span>
+                    </FluentMessageBar>
+                }
             }
         </div>
     </aside>
@@ -234,6 +319,21 @@
     private const string NewTab = "new-module";
     private string? tab = PlanTab;
     private ScheduleSnapshot plan = default!;
+    private PlanViolation[] violations = [];
+    private WarningGroup? expandedWarnings;
+    private enum WarningGroup { Technology, Deadlines, Capacity }
+
+    private IEnumerable<(WarningGroup Group, string Title, int Count)> WarningGroups()
+    {
+        var capacity = violations.Count(issue => issue.Kind == PlanViolationKind.Capacity);
+        var technology = violations.Length - capacity;
+        if (technology > 0)
+            yield return (WarningGroup.Technology, "Технология", technology);
+        if (lateOrders.Count > 0)
+            yield return (WarningGroup.Deadlines, "Дедлайны", lateOrders.Count);
+        if (capacity > 0)
+            yield return (WarningGroup.Capacity, "Мощность", capacity);
+    }
     private Dictionary<string, (int Start, int End)> orderTimes = [];
     private Dictionary<string, DateTime> lateOrders = [];
     private IReadOnlyDictionary<string, IReadOnlyList<IdlePeriod>> idleByResource =
@@ -251,6 +351,30 @@
     private string[] moduleDiagnostics = [];
     private bool moduleError;
     private bool moduleBusy;
+    private ElementReference algorithmMenu;
+    private ElementReference scriptSetDialog;
+    private string[] savedScriptSets = [];
+    private ScriptSetAction scriptSetAction;
+    private string scriptSetName = "";
+    private string? scriptSetError;
+    private bool showScriptSetDialog;
+
+    private enum ScriptSetAction { Save, Load, Delete }
+
+    private string ScriptSetTitle => scriptSetAction switch
+    {
+        ScriptSetAction.Save => "Сохранить набор скриптов",
+        ScriptSetAction.Delete => "Удалить набор скриптов",
+        _ => "Загрузить набор скриптов"
+    };
+
+    private string ScriptSetConfirmLabel => scriptSetAction switch
+    {
+        ScriptSetAction.Save => "Сохранить",
+        ScriptSetAction.Delete => "Удалить",
+        _ => "Загрузить"
+    };
+    private bool buildingPlan;
     private int editorGeneration;
     private string newName = "";
     private string? newError;
@@ -261,6 +385,7 @@
         plan = Workspace.ReadPlan();
         RefreshPlanMetrics();
         sources = Workspace.ReadSources();
+        savedScriptSets = Workspace.ReadScriptSets();
         SetOrders(Workspace.ReadOrders());
     }
 
@@ -357,11 +482,12 @@
 
     private void RefreshPlanMetrics()
     {
+        violations = Workspace.FindPlanViolations(plan);
         orderTimes = plan.Operations.GroupBy(operation => operation.Order)
             .ToDictionary(group => group.Key, group => (group.Min(operation => operation.Start), group.Max(operation => operation.End)));
         var operationsByResource = plan.Operations.ToLookup(operation => operation.Resource);
         var usage = plan.Resources.ToDictionary(resource => resource.Id,
-            resource => ScheduleMetrics.Measure(resource, operationsByResource[resource.Id]));
+            resource => ScheduleMetrics.Measure(resource, operationsByResource[resource.Id], plan.HorizonMinutes));
         idleByResource = usage.ToDictionary(entry => entry.Key, entry => entry.Value.Periods);
         idleCapacityMinutes = usage.Values.Sum(resource => resource.IdleCapacityMinutes);
         var totalCapacityMinutes = usage.Values.Sum(resource => resource.TotalCapacityMinutes);
@@ -375,17 +501,27 @@
             .Where(order => order.Deadline is { } deadline
                 && orderTimes.TryGetValue(order.Id, out var time) && PlanTime(time.End) > deadline)
             .ToDictionary(order => order.Id, order => order.Deadline.GetValueOrDefault());
+        if (expandedWarnings is not null && !WarningGroups().Any(group => group.Group == expandedWarnings))
+            expandedWarnings = null;
     }
 
     private static string FormatPercent(double? fraction) =>
         fraction?.ToString("P1", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")) ?? "—";
 
-    private DateTime PlanTime(int minute) => Workspace.StartDate.ToDateTime(TimeOnly.MinValue).AddMinutes(minute);
+    private DateTime PlanTime(int minute) => plan.StartDate.ToDateTime(TimeOnly.MinValue).AddMinutes(minute);
 
     private string FormatPlanTime(int minute) =>
         PlanTime(minute).ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     private static string ModuleTab(string name) => $"module-{Path.GetFileNameWithoutExtension(name)}";
+    private static int ModuleOrder(string name) => name switch
+    {
+        "GenerateOrders.cs" => 0,
+        "GenerateResources.cs" => 1,
+        "GenerateOperations.cs" => 2,
+        "AlignOrders.cs" => 3,
+        _ => 4
+    };
     private static string TabTitle(string name) => name switch
     {
         "AlignOrders.cs" => "Выравнивание",
@@ -408,10 +544,7 @@
         }
         catch (Exception exception)
         {
-            plan = Workspace.ReadPlan();
-            RefreshPlanMetrics();
-            SelectOperation(selectedId);
-            ShowToast(exception.GetBaseException().Message, ToastIntent.Warning);
+            RestorePlanAfterFailure(exception);
             return false;
         }
 
@@ -420,12 +553,43 @@
         return true;
     }
 
-    private void Generate() => UpdatePlan(() =>
+    private void RestorePlanAfterFailure(Exception exception)
     {
-        var result = Workspace.Generate(plan.Revision, orderList.Revision, ReadDrafts());
-        SetOrders(result.Orders);
-        return result.Plan;
-    }, "Новый план сохранён.", true);
+        plan = Workspace.ReadPlan();
+        RefreshPlanMetrics();
+        SelectOperation(selectedId);
+        ShowToast(exception.GetBaseException().Message, ToastIntent.Warning);
+    }
+
+    private async Task Generate()
+    {
+        if (buildingPlan)
+            return;
+
+        buildingPlan = true;
+        try
+        {
+            var planRevision = plan.Revision;
+            var orderRevision = orderList.Revision;
+            var orders = ReadDrafts();
+            await Task.Yield();
+            var result = await Task.Run(() => Workspace.Generate(planRevision, orderRevision, orders));
+            UpdatePlan(() =>
+            {
+                SetOrders(result.Orders);
+                return result.Plan;
+            }, "Новый план сохранён.", true);
+        }
+        catch (Exception exception)
+        {
+            RestorePlanAfterFailure(exception);
+        }
+        finally
+        {
+            buildingPlan = false;
+        }
+    }
+
     private void GenerateOrders()
     {
         try
@@ -494,8 +658,12 @@
         alignmentDelay = null;
     }
 
-    private bool SaveModuleDraft(string name, string source)
+    private bool SaveModuleDraft(int generation, string name, string source)
     {
+        // Отбрасываем запоздавшее автосохранение редактора предыдущего набора.
+        if (generation != editorGeneration)
+            return false;
+
         try
         {
             var result = Workspace.SaveDraft(name, source, sources.Revision);
@@ -520,6 +688,136 @@
     {
         await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./editor.js");
         return await module.InvokeAsync<bool>("flushEditors");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (showScriptSetDialog)
+        {
+            showScriptSetDialog = false;
+            await SetScriptSetDialog(open: true);
+        }
+    }
+
+    private async Task CloseAlgorithmMenu()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./algorithm-menu.js");
+        await module.InvokeVoidAsync("closeAlgorithmMenu", algorithmMenu);
+    }
+
+    private async Task SetScriptSetDialog(bool open)
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./algorithm-menu.js");
+        await module.InvokeVoidAsync("setScriptSetDialog", scriptSetDialog, open);
+    }
+
+    private Task CloseScriptSetDialog() => SetScriptSetDialog(open: false);
+
+    private void ShowScriptSetDialog(ScriptSetAction action, string name = "")
+    {
+        scriptSetAction = action;
+        scriptSetName = name;
+        scriptSetError = null;
+        showScriptSetDialog = true;
+    }
+
+    private async Task SelectScriptSet(string name)
+    {
+        if (moduleBusy)
+            return;
+
+        moduleBusy = true;
+        try
+        {
+            if (!await FlushEditors())
+                return;
+
+            if (sources.HasDrafts)
+            {
+                ShowScriptSetDialog(ScriptSetAction.Load, name);
+                return;
+            }
+
+            var result = Workspace.LoadScriptSet(name, sources.Revision);
+            if (result.Snapshot is { } updated)
+                ApplyScriptSet(updated);
+            else
+                savedScriptSets = Workspace.ReadScriptSets();
+
+            ShowModuleResult(result.Saved ? $"Набор «{name}» загружен." : "Набор не загружен.",
+                result.Diagnostics, error: !result.Saved);
+        }
+        catch (Exception exception)
+        {
+            ShowModuleResult("Набор не загружен.", [exception.GetBaseException().Message], error: true);
+        }
+        finally
+        {
+            moduleBusy = false;
+        }
+    }
+
+    private async Task ConfirmScriptSetAction()
+    {
+        if (moduleBusy)
+            return;
+
+        moduleBusy = true;
+        scriptSetError = null;
+        var name = scriptSetName.Trim();
+        try
+        {
+            switch (scriptSetAction)
+            {
+                case ScriptSetAction.Save:
+                    if (!await FlushEditors())
+                        return;
+                    var saved = Workspace.SaveScriptSet(name, sources.Revision);
+                    if (!saved.Saved)
+                    {
+                        scriptSetError = string.Join(Environment.NewLine, saved.Diagnostics);
+                        return;
+                    }
+                    savedScriptSets = Workspace.ReadScriptSets();
+                    ShowModuleResult($"Набор «{name}» сохранён.", saved.Diagnostics, error: false);
+                    break;
+                case ScriptSetAction.Load:
+                    var loaded = Workspace.LoadScriptSet(name, sources.Revision);
+                    if (loaded.Snapshot is not { } updated)
+                    {
+                        scriptSetError = string.Join(Environment.NewLine, loaded.Diagnostics);
+                        savedScriptSets = Workspace.ReadScriptSets();
+                        return;
+                    }
+                    ApplyScriptSet(updated);
+                    ShowModuleResult($"Набор «{name}» загружен.", loaded.Diagnostics, error: false);
+                    break;
+                case ScriptSetAction.Delete:
+                    var deleted = Workspace.DeleteScriptSet(name);
+                    savedScriptSets = Workspace.ReadScriptSets();
+                    ShowToast(deleted ? $"Набор «{name}» удалён." : "Этот набор уже удалён.");
+                    break;
+            }
+
+            await CloseScriptSetDialog();
+        }
+        catch (Exception exception)
+        {
+            scriptSetError = exception.GetBaseException().Message;
+        }
+        finally
+        {
+            moduleBusy = false;
+        }
+    }
+
+    private void ApplyScriptSet(SourceSnapshot updated)
+    {
+        alignmentDelay?.Cancel();
+        alignmentDelay = null;
+        sources = updated;
+        editorGeneration++;
+        tab = PlanTab;
     }
 
     private async Task RebuildAlgorithms()
@@ -572,11 +870,7 @@
 
             var result = Workspace.ImportSources(modules, sources.Revision);
             if (result.Snapshot is { } updated)
-            {
-                sources = updated;
-                editorGeneration++;
-                tab = PlanTab;
-            }
+                ApplyScriptSet(updated);
 
             ShowModuleResult(result.Saved ? "Кейс загружен. Алгоритмы пересобраны." : "Папка не загружена.",
                 result.Diagnostics, error: !result.Saved);

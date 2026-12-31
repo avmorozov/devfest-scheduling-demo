@@ -1,0 +1,854 @@
+[
+  {
+    "key": "spreadFirst-16",
+    "slots": [
+      780,
+      960,
+      2190
+    ],
+    "orderCount": 16,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 16,
+        "operations": 136,
+        "finish": "третий день, 10:28",
+        "idleMinutes": 4769,
+        "idlePercent": 69.47843822843822,
+        "lateOrders": 14,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:09",
+        "idleMinutes": 347,
+        "idlePercent": 14.20966420966421,
+        "lateOrders": 0,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:22",
+        "idleMinutes": 497,
+        "idlePercent": 19.174382716049383,
+        "lateOrders": 1,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:26",
+        "idleMinutes": 521,
+        "idlePercent": 19.915902140672785,
+        "lateOrders": 3,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:30",
+        "idleMinutes": 541,
+        "idlePercent": 20.523520485584218,
+        "lateOrders": 5,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadLunch-16",
+    "slots": [
+      750,
+      990,
+      2280
+    ],
+    "orderCount": 16,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 16,
+        "operations": 136,
+        "finish": "третий день, 10:28",
+        "idleMinutes": 4769,
+        "idlePercent": 69.47843822843822,
+        "lateOrders": 14,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:06",
+        "idleMinutes": 349,
+        "idlePercent": 14.27986906710311,
+        "lateOrders": 1,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:22",
+        "idleMinutes": 497,
+        "idlePercent": 19.174382716049383,
+        "lateOrders": 2,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:39",
+        "idleMinutes": 611,
+        "idlePercent": 22.579453067257944,
+        "lateOrders": 4,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:46",
+        "idleMinutes": 637,
+        "idlePercent": 23.316251830161054,
+        "lateOrders": 6,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadAfternoon-16",
+    "slots": [
+      840,
+      1020,
+      2160
+    ],
+    "orderCount": 16,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 16,
+        "operations": 136,
+        "finish": "третий день, 10:28",
+        "idleMinutes": 4769,
+        "idlePercent": 69.47843822843822,
+        "lateOrders": 13,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 15:49",
+        "idleMinutes": 123,
+        "idlePercent": 5.545536519386835,
+        "lateOrders": 0,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:22",
+        "idleMinutes": 497,
+        "idlePercent": 19.174382716049383,
+        "lateOrders": 0,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:34",
+        "idleMinutes": 569,
+        "idlePercent": 21.35885885885886,
+        "lateOrders": 4,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 16,
+        "operations": 136,
+        "finish": "первый день, 16:46",
+        "idleMinutes": 637,
+        "idlePercent": 23.316251830161054,
+        "lateOrders": 5,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadFirst-20",
+    "slots": [
+      780,
+      960,
+      2190
+    ],
+    "orderCount": 20,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 20,
+        "operations": 164,
+        "finish": "третий день, 14:32",
+        "idleMinutes": 5974,
+        "idlePercent": 71.49353757778842,
+        "lateOrders": 18,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 16:49",
+        "idleMinutes": 356,
+        "idlePercent": 13.002191380569759,
+        "lateOrders": 1,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 17:10",
+        "idleMinutes": 506,
+        "idlePercent": 17.520775623268698,
+        "lateOrders": 2,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 17:19",
+        "idleMinutes": 548,
+        "idlePercent": 18.703071672354948,
+        "lateOrders": 5,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 17:48",
+        "idleMinutes": 698,
+        "idlePercent": 22.662337662337663,
+        "lateOrders": 5,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadLunch-20",
+    "slots": [
+      750,
+      990,
+      2280
+    ],
+    "orderCount": 20,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 20,
+        "operations": 164,
+        "finish": "третий день, 14:32",
+        "idleMinutes": 5974,
+        "idlePercent": 71.49353757778842,
+        "lateOrders": 18,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 17:00",
+        "idleMinutes": 370,
+        "idlePercent": 13.444767441860465,
+        "lateOrders": 2,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 17:10",
+        "idleMinutes": 506,
+        "idlePercent": 17.520775623268698,
+        "lateOrders": 3,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 17:29",
+        "idleMinutes": 612,
+        "idlePercent": 20.440881763527056,
+        "lateOrders": 5,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 17:29",
+        "idleMinutes": 608,
+        "idlePercent": 20.334448160535118,
+        "lateOrders": 6,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadAfternoon-20",
+    "slots": [
+      840,
+      1020,
+      2160
+    ],
+    "orderCount": 20,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 20,
+        "operations": 164,
+        "finish": "третий день, 14:32",
+        "idleMinutes": 5974,
+        "idlePercent": 71.49353757778842,
+        "lateOrders": 17,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 16:48",
+        "idleMinutes": 214,
+        "idlePercent": 8.243451463790446,
+        "lateOrders": 0,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 17:10",
+        "idleMinutes": 506,
+        "idlePercent": 17.520775623268698,
+        "lateOrders": 0,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 17:13",
+        "idleMinutes": 512,
+        "idlePercent": 17.69177608845888,
+        "lateOrders": 5,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 20,
+        "operations": 164,
+        "finish": "первый день, 17:33",
+        "idleMinutes": 564,
+        "idlePercent": 19.144602851323828,
+        "lateOrders": 4,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadFirst-24",
+    "slots": [
+      780,
+      960,
+      2190
+    ],
+    "orderCount": 24,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 24,
+        "operations": 196,
+        "finish": "четвёртый день, 10:19",
+        "idleMinutes": 7108,
+        "idlePercent": 71.39413419043792,
+        "lateOrders": 22,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 24,
+        "operations": 196,
+        "finish": "первый день, 17:52",
+        "idleMinutes": 288,
+        "idlePercent": 9.183673469387756,
+        "lateOrders": 2,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 24,
+        "operations": 196,
+        "finish": "второй день, 09:09",
+        "idleMinutes": 388,
+        "idlePercent": 11.990111248454882,
+        "lateOrders": 4,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 24,
+        "operations": 196,
+        "finish": "второй день, 09:15",
+        "idleMinutes": 542,
+        "idlePercent": 15.988200589970502,
+        "lateOrders": 6,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 24,
+        "operations": 196,
+        "finish": "второй день, 09:17",
+        "idleMinutes": 648,
+        "idlePercent": 18.53546910755149,
+        "lateOrders": 9,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadLunch-24",
+    "slots": [
+      750,
+      990,
+      2280
+    ],
+    "orderCount": 24,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 24,
+        "operations": 196,
+        "finish": "четвёртый день, 10:19",
+        "idleMinutes": 7108,
+        "idlePercent": 71.39413419043792,
+        "lateOrders": 22,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 24,
+        "operations": 196,
+        "finish": "второй день, 09:07",
+        "idleMinutes": 274,
+        "idlePercent": 8.77642536835362,
+        "lateOrders": 2,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 24,
+        "operations": 196,
+        "finish": "второй день, 09:09",
+        "idleMinutes": 388,
+        "idlePercent": 11.990111248454882,
+        "lateOrders": 4,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 24,
+        "operations": 196,
+        "finish": "второй день, 09:15",
+        "idleMinutes": 518,
+        "idlePercent": 15.389185977421272,
+        "lateOrders": 6,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 24,
+        "operations": 196,
+        "finish": "второй день, 09:18",
+        "idleMinutes": 516,
+        "idlePercent": 15.338882282996433,
+        "lateOrders": 7,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadAfternoon-24",
+    "slots": [
+      840,
+      1020,
+      2160
+    ],
+    "orderCount": 24,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 24,
+        "operations": 196,
+        "finish": "четвёртый день, 10:19",
+        "idleMinutes": 7108,
+        "idlePercent": 71.39413419043792,
+        "lateOrders": 21,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 24,
+        "operations": 196,
+        "finish": "первый день, 17:58",
+        "idleMinutes": 228,
+        "idlePercent": 7.41222366710013,
+        "lateOrders": 0,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 24,
+        "operations": 196,
+        "finish": "второй день, 09:09",
+        "idleMinutes": 388,
+        "idlePercent": 11.990111248454882,
+        "lateOrders": 1,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 24,
+        "operations": 196,
+        "finish": "второй день, 09:13",
+        "idleMinutes": 600,
+        "idlePercent": 17.40139211136891,
+        "lateOrders": 4,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 24,
+        "operations": 196,
+        "finish": "второй день, 10:10",
+        "idleMinutes": 622,
+        "idlePercent": 17.92507204610951,
+        "lateOrders": 7,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadFirst-28",
+    "slots": [
+      780,
+      960,
+      2190
+    ],
+    "orderCount": 28,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 28,
+        "operations": 228,
+        "finish": "четвёртый день, 15:04",
+        "idleMinutes": 8379,
+        "idlePercent": 71.79948586118252,
+        "lateOrders": 26,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 09:15",
+        "idleMinutes": 181,
+        "idlePercent": 5.2131336405529956,
+        "lateOrders": 3,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 09:20",
+        "idleMinutes": 327,
+        "idlePercent": 9.038142620232172,
+        "lateOrders": 9,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 09:35",
+        "idleMinutes": 475,
+        "idlePercent": 12.612851832182686,
+        "lateOrders": 9,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 10:30",
+        "idleMinutes": 627,
+        "idlePercent": 16.003062787136294,
+        "lateOrders": 12,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadLunch-28",
+    "slots": [
+      750,
+      990,
+      2280
+    ],
+    "orderCount": 28,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 28,
+        "operations": 228,
+        "finish": "четвёртый день, 15:04",
+        "idleMinutes": 8379,
+        "idlePercent": 71.79948586118252,
+        "lateOrders": 26,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 09:12",
+        "idleMinutes": 231,
+        "idlePercent": 6.558773424190801,
+        "lateOrders": 3,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 09:20",
+        "idleMinutes": 327,
+        "idlePercent": 9.038142620232172,
+        "lateOrders": 8,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 09:32",
+        "idleMinutes": 585,
+        "idlePercent": 15.092879256965944,
+        "lateOrders": 9,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 09:24",
+        "idleMinutes": 405,
+        "idlePercent": 10.957792207792208,
+        "lateOrders": 12,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  },
+  {
+    "key": "spreadAfternoon-28",
+    "slots": [
+      840,
+      1020,
+      2160
+    ],
+    "orderCount": 28,
+    "methods": [
+      {
+        "name": "Всё пораньше с выравниванием",
+        "orders": 28,
+        "operations": 228,
+        "finish": "четвёртый день, 15:04",
+        "idleMinutes": 8379,
+        "idlePercent": 71.79948586118252,
+        "lateOrders": 25,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ABC",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 10:13",
+        "idleMinutes": 419,
+        "idlePercent": 11.293800539083557,
+        "lateOrders": 1,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "Пооперационное выравнивание",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 09:20",
+        "idleMinutes": 327,
+        "idlePercent": 9.038142620232172,
+        "lateOrders": 3,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Просрочка",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 10:14",
+        "idleMinutes": 753,
+        "idlePercent": 18.620178041543028,
+        "lateOrders": 9,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      },
+      {
+        "name": "ML · Простой",
+        "orders": 28,
+        "operations": 228,
+        "finish": "второй день, 09:29",
+        "idleMinutes": 439,
+        "idlePercent": 11.769436997319035,
+        "lateOrders": 9,
+        "technologyWarnings": 0,
+        "capacityWarnings": 0,
+        "invalidDependencyWarnings": 0
+      }
+    ]
+  }
+]

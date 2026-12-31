@@ -11,7 +11,7 @@ export function createTimeline(element, server, horizon, startDate, operations) 
     const minutes = date => Math.round((date.valueOf() - origin) / minute);
     const items = new vis.DataSet();
     const groups = new vis.DataSet();
-    const state = { items, groups, revision: -1, horizon, at, operations: [], pending: false, queued: null };
+    const state = { items, groups, revision: -1, horizon, at, operations: [], capacities: new Map(), pending: false, queued: null };
     const [firstMinute, lastMinute] = planWindow(operations, horizon);
     const timeline = new vis.Timeline(element, items, groups, {
         start: at(firstMinute),
@@ -24,13 +24,17 @@ export function createTimeline(element, server, horizon, startDate, operations) 
         format: { minorLabels: (date, scale) => formatTick(at(minutes(date)), scale) },
         showMajorLabels: false,
         showCurrentTime: false,
-        stack: true,
+        stack: false,
         verticalScroll: true,
         zoomKey: "ctrlKey",
         maxHeight: 460,
         orientation: { axis: "top", item: "top" },
         margin: { item: { horizontal: 0, vertical: 12 }, axis: 12 },
         editable: { updateTime: true, updateGroup: true, add: false, remove: false },
+        onMoving: (item, done) => {
+            const capacity = state.capacities.get(item.group);
+            done({ ...item, subgroup: Math.min(capacity, Math.max(1, item.subgroup)) });
+        },
         onMove: async (item, done) => {
             if (state.pending) {
                 done(null);
@@ -83,22 +87,52 @@ export function renderPlan(element, plan, selectedId, idlePeriods) {
     }
 
     if (state.revision !== plan.revision) {
+        if (state.horizon !== plan.horizonMinutes) {
+            state.horizon = plan.horizonMinutes;
+            state.timeline.setOptions({
+                min: state.at(0),
+                max: state.at(state.horizon),
+                zoomMax: state.horizon * minute
+            });
+        }
+
         const operations = plan.operations;
         const pending = new Set(plan.pendingOperations);
         const orders = [...new Set(operations.map(operation => operation.order))].sort();
         const orderColors = new Map(orders.map((order, index) => [order, index % 5]));
         const resources = [...plan.resources]
             .sort((first, second) => first.name.localeCompare(second.name, "ru", { numeric: true }));
+        state.capacities = new Map(resources.map(resource => [resource.id,
+            resource.periods.reduce((maximum, period) => Math.max(maximum, period.capacity), 0)]));
+        const places = operationPlaces(operations, state.capacities);
 
         state.items.clear();
         state.groups.clear();
-        state.groups.add(resources.map(resource => ({ id: resource.id, content: resourceLabel(resource, state.at) })));
+        state.groups.add(resources.map(resource => ({
+            id: resource.id,
+            content: resourceLabel(resource, state.at),
+            subgroupOrder: "subgroup"
+        })));
+        // Reserve each place for the whole calendar, even when it has no operation in view.
+        // The first subgroup reserves room for the idle labels.
+        state.items.add(resources.flatMap(resource => Array.from({ length: state.capacities.get(resource.id) + 1 }, (_, subgroup) => ({
+            group: resource.id,
+            subgroup,
+            start: state.at(0),
+            end: state.at(state.horizon),
+            type: "range",
+            content: "",
+            className: subgroup === 0 ? "resource-idle-space" : "operation-place-space",
+            selectable: false,
+            editable: false
+        }))));
         state.items.add(resources.flatMap(resource => unavailablePeriods(resource, state.horizon, state.at)));
         state.items.add(resources.filter(resource => Object.hasOwn(idlePeriods, resource.id))
             .flatMap(resource => idleBackground(resource, idlePeriods[resource.id], state.at)));
         state.items.add(operations.map(operation => ({
             id: operation.id,
             group: operation.resource,
+            subgroup: places.get(operation.id),
             start: state.at(operation.start),
             end: state.at(operation.start + operation.duration),
             content: operationLabel(operation, state.at),
@@ -114,6 +148,24 @@ export function renderPlan(element, plan, selectedId, idlePeriods) {
     state.selectedId = selectedId;
     state.timeline.setSelection(selectedId ? [selectedId] : []);
     queueArrows(state);
+}
+
+function operationPlaces(operations, capacities) {
+    const tailsByResource = new Map([...capacities].map(([resource, capacity]) => [resource, Array(capacity).fill(-Infinity)]));
+    const places = new Map();
+    // Match the aligner's resource queues: keep the original order for equal starts and use the first free place.
+    for (const operation of operations.toSorted((first, second) => first.start - second.start)) {
+        const tails = tailsByResource.get(operation.resource);
+        let place = tails.findIndex(end => end <= operation.start);
+        if (place < 0 && tails.length > 0) {
+            // A manual edit can leave a capacity violation. Draw it on the first place that becomes free.
+            place = tails.reduce((earliest, end, index) => end < tails[earliest] ? index : earliest, 0);
+        }
+        if (place >= 0)
+            tails[place] = Math.max(tails[place], operation.start + operation.duration);
+        places.set(operation.id, place + 1);
+    }
+    return places;
 }
 
 function queueArrows(state) {
@@ -185,14 +237,20 @@ function idleBackground(resource, periods, at) {
             const end = Math.min(gap.end, available.end);
             if (available.capacity === 0 || end <= start)
                 continue;
+            const content = label("");
+            const detail = label(fullyIdle ? `Простой · ${end - start} мин` : `Свободно ${gap.free} из ${gap.capacity}`);
+            detail.className = "idle-detail";
+            const compact = label(`${gap.free}/${gap.capacity}`);
+            compact.className = "idle-compact";
+            content.append(detail, compact);
             items.push({
                 group: resource.id,
                 start: at(start),
                 end: at(end),
                 type: "background",
-                content: label(fullyIdle ? `Простой · ${end - start} мин` : `Свободно ${gap.free} из ${gap.capacity}`),
-                className: `resource-idle${fullyIdle ? "" : " resource-idle-partial"}`,
-                style: fullyIdle ? "" : `--idle-density: ${gap.free / gap.capacity}`,
+                content,
+                className: "resource-idle",
+                style: `--idle-density: ${gap.free / gap.capacity}`,
                 selectable: false,
                 editable: false
             });

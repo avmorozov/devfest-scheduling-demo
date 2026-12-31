@@ -6,6 +6,7 @@ namespace DemoModules;
 
 public sealed class GenerateOperations : IOperationGenerator
 {
+    // Берём заказы по сроку и приоритету. Каждый шаг ждёт своих предшественников.
     public IReadOnlyList<Operation> Generate(
         IReadOnlyList<Order> orders, IReadOnlyList<Resource> resources)
     {

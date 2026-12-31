@@ -1,0 +1,394 @@
+{
+  "name": "Сценический сценарий",
+  "resources": [
+    {
+      "id": "cooks",
+      "name": "Повара",
+      "periods": [
+        {
+          "start": 540,
+          "end": 1080,
+          "capacity": 2
+        },
+        {
+          "start": 1980,
+          "end": 2520,
+          "capacity": 2
+        },
+        {
+          "start": 3420,
+          "end": 3960,
+          "capacity": 2
+        },
+        {
+          "start": 4860,
+          "end": 5400,
+          "capacity": 2
+        },
+        {
+          "start": 6300,
+          "end": 6840,
+          "capacity": 2
+        },
+        {
+          "start": 7740,
+          "end": 8280,
+          "capacity": 2
+        },
+        {
+          "start": 9180,
+          "end": 9720,
+          "capacity": 2
+        },
+        {
+          "start": 10620,
+          "end": 11160,
+          "capacity": 2
+        },
+        {
+          "start": 12060,
+          "end": 12600,
+          "capacity": 2
+        },
+        {
+          "start": 13500,
+          "end": 14040,
+          "capacity": 2
+        },
+        {
+          "start": 14940,
+          "end": 15480,
+          "capacity": 2
+        },
+        {
+          "start": 16380,
+          "end": 16920,
+          "capacity": 2
+        },
+        {
+          "start": 17820,
+          "end": 18360,
+          "capacity": 2
+        },
+        {
+          "start": 19260,
+          "end": 19800,
+          "capacity": 2
+        },
+        {
+          "start": 20700,
+          "end": 21240,
+          "capacity": 2
+        },
+        {
+          "start": 22140,
+          "end": 22680,
+          "capacity": 2
+        },
+        {
+          "start": 23580,
+          "end": 24120,
+          "capacity": 2
+        },
+        {
+          "start": 25020,
+          "end": 25560,
+          "capacity": 2
+        },
+        {
+          "start": 26460,
+          "end": 27000,
+          "capacity": 2
+        },
+        {
+          "start": 27900,
+          "end": 28440,
+          "capacity": 2
+        },
+        {
+          "start": 29340,
+          "end": 29880,
+          "capacity": 2
+        },
+        {
+          "start": 30780,
+          "end": 31320,
+          "capacity": 2
+        },
+        {
+          "start": 32220,
+          "end": 32760,
+          "capacity": 2
+        },
+        {
+          "start": 33660,
+          "end": 34200,
+          "capacity": 2
+        },
+        {
+          "start": 35100,
+          "end": 35640,
+          "capacity": 2
+        },
+        {
+          "start": 36540,
+          "end": 37080,
+          "capacity": 2
+        },
+        {
+          "start": 37980,
+          "end": 38520,
+          "capacity": 2
+        },
+        {
+          "start": 39420,
+          "end": 39960,
+          "capacity": 2
+        },
+        {
+          "start": 40860,
+          "end": 41400,
+          "capacity": 2
+        },
+        {
+          "start": 42300,
+          "end": 42840,
+          "capacity": 2
+        },
+        {
+          "start": 43740,
+          "end": 44280,
+          "capacity": 2
+        },
+        {
+          "start": 45180,
+          "end": 45720,
+          "capacity": 2
+        },
+        {
+          "start": 46620,
+          "end": 47160,
+          "capacity": 2
+        },
+        {
+          "start": 48060,
+          "end": 48600,
+          "capacity": 2
+        },
+        {
+          "start": 49500,
+          "end": 50040,
+          "capacity": 2
+        },
+        {
+          "start": 50940,
+          "end": 51480,
+          "capacity": 2
+        },
+        {
+          "start": 52380,
+          "end": 52920,
+          "capacity": 2
+        },
+        {
+          "start": 53820,
+          "end": 54360,
+          "capacity": 2
+        },
+        {
+          "start": 55260,
+          "end": 55800,
+          "capacity": 2
+        },
+        {
+          "start": 56700,
+          "end": 57240,
+          "capacity": 2
+        }
+      ],
+      "kind": "cook"
+    },
+    {
+      "id": "burners",
+      "name": "Конфорки",
+      "periods": [
+        {
+          "start": 0,
+          "end": 57600,
+          "capacity": 4
+        }
+      ],
+      "kind": "burner"
+    }
+  ],
+  "orders": [
+    {
+      "id": "101",
+      "portions": 6,
+      "priority": 1,
+      "dueMinute": 750
+    },
+    {
+      "id": "102",
+      "portions": 80,
+      "priority": 2,
+      "dueMinute": 750
+    },
+    {
+      "id": "103",
+      "portions": 32,
+      "priority": 3,
+      "dueMinute": 750
+    },
+    {
+      "id": "104",
+      "portions": 32,
+      "priority": 4,
+      "dueMinute": 750
+    },
+    {
+      "id": "105",
+      "portions": 40,
+      "priority": 5,
+      "dueMinute": 750
+    },
+    {
+      "id": "106",
+      "portions": 52,
+      "priority": 6,
+      "dueMinute": 750
+    },
+    {
+      "id": "107",
+      "portions": 24,
+      "priority": 7,
+      "dueMinute": 750
+    },
+    {
+      "id": "108",
+      "portions": 24,
+      "priority": 8,
+      "dueMinute": 750
+    },
+    {
+      "id": "109",
+      "portions": 4,
+      "priority": 9,
+      "dueMinute": 750
+    },
+    {
+      "id": "110",
+      "portions": 12,
+      "priority": 10,
+      "dueMinute": 750
+    },
+    {
+      "id": "111",
+      "portions": 8,
+      "priority": 11,
+      "dueMinute": 990
+    },
+    {
+      "id": "112",
+      "portions": 6,
+      "priority": 12,
+      "dueMinute": 990
+    },
+    {
+      "id": "113",
+      "portions": 24,
+      "priority": 13,
+      "dueMinute": 990
+    },
+    {
+      "id": "114",
+      "portions": 8,
+      "priority": 14,
+      "dueMinute": 990
+    },
+    {
+      "id": "115",
+      "portions": 12,
+      "priority": 15,
+      "dueMinute": 990
+    },
+    {
+      "id": "116",
+      "portions": 40,
+      "priority": 16,
+      "dueMinute": 990
+    },
+    {
+      "id": "117",
+      "portions": 8,
+      "priority": 17,
+      "dueMinute": 990
+    },
+    {
+      "id": "118",
+      "portions": 8,
+      "priority": 18,
+      "dueMinute": 990
+    },
+    {
+      "id": "119",
+      "portions": 6,
+      "priority": 19,
+      "dueMinute": 990
+    },
+    {
+      "id": "120",
+      "portions": 8,
+      "priority": 20,
+      "dueMinute": 2280
+    },
+    {
+      "id": "121",
+      "portions": 20,
+      "priority": 21,
+      "dueMinute": 2280
+    },
+    {
+      "id": "122",
+      "portions": 24,
+      "priority": 22,
+      "dueMinute": 2280
+    },
+    {
+      "id": "123",
+      "portions": 32,
+      "priority": 23,
+      "dueMinute": 2280
+    },
+    {
+      "id": "124",
+      "portions": 20,
+      "priority": 24,
+      "dueMinute": 2280
+    },
+    {
+      "id": "125",
+      "portions": 32,
+      "priority": 25,
+      "dueMinute": 2280
+    },
+    {
+      "id": "126",
+      "portions": 4,
+      "priority": 26,
+      "dueMinute": 2280
+    },
+    {
+      "id": "127",
+      "portions": 24,
+      "priority": 27,
+      "dueMinute": 2280
+    },
+    {
+      "id": "128",
+      "portions": 16,
+      "priority": 28,
+      "dueMinute": 2280
+    }
+  ]
+}

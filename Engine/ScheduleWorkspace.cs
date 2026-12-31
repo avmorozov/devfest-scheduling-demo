@@ -5,9 +5,14 @@ using Microsoft.Data.Sqlite;
 
 namespace DevFest.Scheduling.Engine;
 
-public sealed record ScheduleSnapshot(long Revision, long OrderRevision, IReadOnlyList<Resource> Resources, IReadOnlyList<Operation> Operations, IReadOnlyList<string> PendingOperations);
+public sealed record ScheduleSnapshot(long Revision, long OrderRevision, IReadOnlyList<Resource> Resources, IReadOnlyList<Operation> Operations, IReadOnlyList<string> PendingOperations, DateOnly StartDate)
+{
+    public int HorizonMinutes => ScheduleHorizon.FromResources(Resources);
+}
 public sealed record OrderSnapshot(long Revision, IReadOnlyList<Order> Orders);
 public sealed record SourceSnapshot(long Revision, IReadOnlyDictionary<string, string> Modules, bool HasDrafts, bool HasOrderGenerator);
+internal enum PlanViolationKind { Technology, Capacity, InvalidDependency }
+internal sealed record PlanViolation(PlanViolationKind Kind, string Message);
 public sealed record SourceSaveResult(SourceSnapshot? Snapshot, string[] Diagnostics)
 {
     public bool Saved => Snapshot is not null;
@@ -17,16 +22,18 @@ public sealed class ScheduleWorkspace
 {
     private readonly Lock gate = new();
     private readonly string connectionString;
+    private readonly ScriptSetStore scriptSets;
     private WorkspaceState state;
     private CompiledModules active;
 
-    public DateOnly StartDate { get; } = DateOnly.FromDateTime(LocalNow());
+    public DateOnly StartDate => state.Plan.StartDate ?? DateOnly.FromDateTime(LocalNow());
 
     private static DateTime LocalNow() =>
         TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "Europe/Astrakhan").DateTime;
 
     internal DateTime RandomDeadline() =>
-        StartDate.ToDateTime(TimeOnly.MinValue).AddMinutes(Random.Shared.Next(ScheduleHorizon.Minutes));
+        active.CreateResourceGenerator().StartDate.ToDateTime(TimeOnly.MinValue)
+            .AddMinutes(Random.Shared.Next(ScheduleHorizon.Minutes));
 
     public ScheduleWorkspace(IWebHostEnvironment environment, IConfiguration configuration)
     {
@@ -34,6 +41,8 @@ public sealed class ScheduleWorkspace
             environment.ContentRootPath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         connectionString = new SqliteConnectionStringBuilder { DataSource = path }.ToString();
+        scriptSets = new(Path.GetFullPath(configuration["Scheduling:ScriptSets"] ?? "script-sets.sqlite",
+            Path.GetDirectoryName(path)!));
 
         using var connection = Open();
         using var command = connection.CreateCommand();
@@ -50,7 +59,26 @@ public sealed class ScheduleWorkspace
         var payload = command.ExecuteScalar() as string;
         var saved = payload is null ? null : JsonSerializer.Deserialize<WorkspaceState>(payload)
             ?? throw new InvalidDataException("Не удалось прочитать состояние демо.");
-        var sources = saved?.Sources ?? LoadDefaults();
+        var defaults = LoadCase("Defaults");
+        scriptSets.Seed(1, new Dictionary<string, Dictionary<string, string>>
+        {
+            ["ABC"] = defaults
+        });
+        var startEarly = new Dictionary<string, string>(defaults)
+        {
+            ["GenerateOperations.cs"] = ReadCaseSource("Demo.StartEarly.cs"),
+            ["AlignOrders.cs"] = ReadCaseSource("Baseline.AlignOrders.cs")
+        };
+        scriptSets.Seed(2, new Dictionary<string, Dictionary<string, string>> { ["Всё пораньше"] = startEarly });
+        var startEarlyAligned = new Dictionary<string, string>(startEarly)
+        {
+            ["AlignOrders.cs"] = ReadCaseSource("Demo.AlignEarly.cs")
+        };
+        scriptSets.Seed(3, new Dictionary<string, Dictionary<string, string>>
+        {
+            ["Всё пораньше с выравниванием"] = startEarlyAligned
+        });
+        var sources = saved?.Sources ?? defaults;
         var (assembly, diagnostics) = ModuleCompiler.Compile(sources);
         active = assembly ?? throw new InvalidDataException(
             $"Не удалось загрузить рабочие модули. {string.Join(Environment.NewLine, diagnostics)}");
@@ -140,6 +168,59 @@ public sealed class ScheduleWorkspace
         }
     }
 
+    public string[] ReadScriptSets()
+    {
+        lock (gate)
+            return scriptSets.List();
+    }
+
+    public SourceSaveResult SaveScriptSet(string name, long revision)
+    {
+        lock (gate)
+        {
+            if (revision != state.SourceRevision)
+                return SourceConflict();
+
+            name = name.Trim();
+            if (!ValidLabel(name))
+                return new(null, ["Введите имя длиной от 1 до 80 символов."]);
+
+            string[] diagnostics = [];
+            if (state.Drafts is { } drafts)
+            {
+                var (assembly, messages) = ModuleCompiler.Compile(drafts);
+                if (assembly is null)
+                    return new(null, messages);
+                assembly.Unload();
+                diagnostics = messages;
+            }
+
+            if (!scriptSets.Save(name, state.Drafts ?? state.Sources))
+                return new(null, ["Набор с таким именем уже есть. Введите другое имя."]);
+
+            return new(SourceView(), diagnostics);
+        }
+    }
+
+    public SourceSaveResult LoadScriptSet(string name, long revision)
+    {
+        lock (gate)
+        {
+            if (revision != state.SourceRevision)
+                return SourceConflict();
+
+            return scriptSets.Load(name) is { } sources
+                ? ActivateSources(sources)
+                : new(null, ["Этот набор уже удалён."]);
+        }
+    }
+
+    public bool DeleteScriptSet(string name)
+    {
+        lock (gate)
+            return scriptSets.Delete(name);
+    }
+
     private SourceSaveResult ActivateSources(Dictionary<string, string> sources)
     {
         var (assembly, diagnostics) = ModuleCompiler.Compile(sources);
@@ -177,7 +258,7 @@ public sealed class ScheduleWorkspace
     }
 
     public ScheduleSnapshot Clear(long revision) =>
-        ChangePlan(revision, _ => new(state.OrderRevision, [], []));
+        ChangePlan(revision, plan => new(state.OrderRevision, [], [], StartDate: plan.StartDate));
 
     public OrderSnapshot GenerateOrders(long orderRevision)
     {
@@ -186,7 +267,7 @@ public sealed class ScheduleWorkspace
             RequireOrderRevision(orderRevision);
             var create = active.CreateOrderGenerator
                 ?? throw new InvalidOperationException("В активном кейсе нет генератора заказов.");
-            var orders = create().Generate(StartDate)
+            var orders = create().Generate(active.CreateResourceGenerator().StartDate)
                 ?? throw new InvalidOperationException("Генератор должен вернуть список заказов.");
             return SaveOrders(orderRevision, orders);
         }
@@ -217,7 +298,8 @@ public sealed class ScheduleWorkspace
 
     public ScheduleSnapshot Align(long revision) => ChangePlan(revision, plan => plan with
     {
-        Operations = AlignOperations(CopyOperations(plan.Operations), plan.Resources),
+        Operations = AlignOperations(CopyOperations(plan.Operations), plan.Resources, StartDate,
+            initial: plan.PendingOperations is null && DependencyViolations(plan.Operations).Any()),
         PendingOperations = null
     });
 
@@ -237,7 +319,7 @@ public sealed class ScheduleWorkspace
             }
 
             var changed = current with { Resource = resource, Start = start, Duration = duration };
-            ValidatePlacement(changed, destination.Name);
+            ValidatePlacement(changed, destination.Name, ScheduleHorizon.FromResources(plan.Resources));
             if (changed == current)
                 return plan;
 
@@ -250,19 +332,25 @@ public sealed class ScheduleWorkspace
 
     private PlanData BuildPlan(Order[] orders, long orderRevision)
     {
-        var resources = ValidateResources(active.CreateResourceGenerator().Generate());
+        var generator = active.CreateResourceGenerator();
+        var startDate = generator.StartDate;
+        var resources = ValidateResources(generator.Generate());
         var operations = active.CreateOperationGenerator().Generate(orders.ToArray(), CopyResources(resources));
-        return new(orderRevision, resources, AlignOperations(operations, resources));
+        return new(orderRevision, resources, AlignOperations(operations, resources, startDate, initial: true), StartDate: startDate);
     }
 
-    private Operation[] AlignOperations(IReadOnlyList<Operation>? operations, IReadOnlyList<Resource> resources)
+    private Operation[] AlignOperations(IReadOnlyList<Operation>? operations, IReadOnlyList<Resource> resources,
+        DateOnly startDate, bool initial)
     {
         if (operations is null || operations.Any(operation => operation is null))
             throw new InvalidOperationException("Генератор должен вернуть список операций без пустых элементов.");
 
         var resourceOrder = ResourceOrderLink.FromPlan(operations);
-        var aligned = active.CreateAligner().Align(operations, CopyResources(resources), resourceOrder);
-        return ValidateOperations(aligned, resources);
+        var aligner = active.CreateAligner();
+        var available = CopyResources(resources);
+        var aligned = initial ? aligner.AlignInitial(operations, available, resourceOrder)
+            : aligner.Align(operations, available, resourceOrder);
+        return ValidateOperations(aligned, resources, startDate);
     }
 
     private ScheduleSnapshot ChangePlan(long revision, Func<PlanData, PlanData> change)
@@ -296,7 +384,7 @@ public sealed class ScheduleWorkspace
 
     private ScheduleSnapshot Snapshot() =>
         new(state.PlanRevision, state.Plan.OrderRevision, CopyResources(state.Plan.Resources),
-            CopyOperations(state.Plan.Operations), state.Plan.PendingOperations?.ToArray() ?? []);
+            CopyOperations(state.Plan.Operations), state.Plan.PendingOperations?.ToArray() ?? [], StartDate);
 
     private static Operation[] CopyOperations(IEnumerable<Operation> operations) =>
         operations.Select(operation => operation with
@@ -345,9 +433,9 @@ public sealed class ScheduleWorkspace
             var previousEnd = 0;
             foreach (var period in periods)
             {
-                if (period.Start < previousEnd || period.End <= period.Start || period.End > ScheduleHorizon.Minutes || period.Capacity < 0)
+                if (period.Start < previousEnd || period.End <= period.Start || period.Capacity < 0)
                     throw new InvalidOperationException(
-                        $"Периоды ёмкости ресурса «{resource.Name}» должны лежать в пределах трёх суток и не пересекаться. Ёмкость должна быть неотрицательной.");
+                        $"Периоды ёмкости ресурса «{resource.Name}» должны иметь положительную длину, начинаться с нулевой минуты или позже и не пересекаться. Ёмкость должна быть неотрицательной.");
                 previousEnd = period.End;
             }
 
@@ -357,22 +445,20 @@ public sealed class ScheduleWorkspace
         return resources.ToArray();
     }
 
-    internal string[] FindPlanViolations(ScheduleSnapshot plan)
+    internal PlanViolation[] FindPlanViolations(ScheduleSnapshot plan)
     {
-        if (plan.PendingOperations.Count == 0)
-            return [];
-
         var pending = plan.PendingOperations.ToHashSet();
         var operations = plan.Operations.OrderBy(operation => pending.Contains(operation.Id));
-        return ScheduleViolations(operations, plan.Resources).ToArray();
+        return [.. DependencyViolations(plan.Operations), .. CapacityViolations(operations, plan.Resources, plan.StartDate, plan.HorizonMinutes)];
     }
 
-    private Operation[] ValidateOperations(IReadOnlyList<Operation>? candidate, IReadOnlyList<Resource> resources)
+    private Operation[] ValidateOperations(IReadOnlyList<Operation>? candidate, IReadOnlyList<Resource> resources, DateOnly startDate)
     {
         if (candidate is null)
             throw new InvalidOperationException("Модуль должен вернуть список операций.");
 
         var resourcesById = resources.ToDictionary(resource => resource.Id);
+        var horizon = ScheduleHorizon.FromResources(resources);
         var plan = candidate.ToArray();
         var ids = new HashSet<string>();
         foreach (var item in plan)
@@ -384,20 +470,23 @@ public sealed class ScheduleWorkspace
                 throw new InvalidOperationException("Идентификаторы операций должны быть уникальными.");
             if (!resourcesById.TryGetValue(item.Resource, out var resource))
                 throw new InvalidOperationException($"Ресурс «{item.Resource}» для операции «{item.Name}» не найден.");
-            ValidatePlacement(item, resource.Name);
+            ValidatePlacement(item, resource.Name, horizon);
         }
 
-        if (ScheduleViolations(plan, resources).FirstOrDefault() is { } violation)
-            throw new InvalidOperationException(violation);
+        var violation = CapacityViolations(plan, resources, startDate, horizon).FirstOrDefault()
+            ?? DependencyViolations(plan).FirstOrDefault(issue => issue.Kind == PlanViolationKind.InvalidDependency);
+        if (violation is not null)
+            throw new InvalidOperationException(violation.Message);
         return CopyOperations(plan);
     }
 
-    private IEnumerable<string> ScheduleViolations(IEnumerable<Operation> plan, IReadOnlyList<Resource> resources)
+    private static IEnumerable<PlanViolation> CapacityViolations(IEnumerable<Operation> plan,
+        IReadOnlyList<Resource> resources, DateOnly startDate, int horizon)
     {
         var capacityByResource = new Dictionary<string, (string Name, int[] Capacity)>();
         foreach (var resource in resources)
         {
-            var capacity = new int[ScheduleHorizon.Minutes];
+            var capacity = new int[horizon];
             foreach (var period in resource.Periods)
                 Array.Fill(capacity, period.Capacity, period.Start, period.End - period.Start);
             capacityByResource.Add(resource.Id, (resource.Name, capacity));
@@ -415,11 +504,15 @@ public sealed class ScheduleWorkspace
 
             if (firstOverload is { } start)
             {
-                var time = StartDate.ToDateTime(TimeOnly.MinValue).AddMinutes(start);
-                yield return $"Заказ №{item.Order}, «{item.Name}» (шаг {item.Step}): не хватает ёмкости ресурса «{resource.Name}» с {time:dd.MM HH:mm}.";
+                var time = startDate.ToDateTime(TimeOnly.MinValue).AddMinutes(start);
+                yield return new(PlanViolationKind.Capacity,
+                    $"Заказ №{item.Order}, «{item.Name}» (шаг {item.Step}): не хватает ёмкости ресурса «{resource.Name}» с {time:dd.MM HH:mm}.");
             }
         }
+    }
 
+    private static IEnumerable<PlanViolation> DependencyViolations(IEnumerable<Operation> plan)
+    {
         foreach (var order in plan.GroupBy(item => item.Order))
         {
             var operations = order.ToDictionary(item => item.Id);
@@ -427,19 +520,28 @@ public sealed class ScheduleWorkspace
             foreach (var item in order.OrderBy(item => item.Step))
             {
                 if (previous?.Step == item.Step)
-                    yield return $"Заказ №{order.Key}: несколько операций с номером шага {item.Step}.";
+                    yield return new(PlanViolationKind.InvalidDependency,
+                        $"Заказ №{order.Key}: несколько операций с номером шага {item.Step}.");
 
                 IReadOnlyList<string> predecessors = item.Predecessors ?? (previous is null ? [] : [previous.Id]);
+                var blocking = new List<Operation>();
                 foreach (var id in predecessors.Distinct())
                 {
-                    if (string.IsNullOrEmpty(id) || !operations.TryGetValue(id, out var prerequisite))
+                    if (string.IsNullOrEmpty(id) || id == item.Id || !operations.TryGetValue(id, out var prerequisite))
                     {
-                        yield return $"Заказ №{item.Order}, «{item.Name}» (шаг {item.Step}): неизвестный предшественник.";
+                        yield return new(PlanViolationKind.InvalidDependency,
+                            $"Заказ №{item.Order}, «{item.Name}» (шаг {item.Step}): недопустимый предшественник.");
                     }
                     else if (prerequisite.End > item.Start)
                     {
-                        yield return $"Заказ №{item.Order}, «{item.Name}» (шаг {item.Step}): начинается до завершения «{prerequisite.Name}» (шаг {prerequisite.Step}).";
+                        blocking.Add(prerequisite);
                     }
+                }
+                if (blocking.Count > 0)
+                {
+                    var names = string.Join(", ", blocking.Select(operation => $"«{operation.Name}»"));
+                    yield return new(PlanViolationKind.Technology,
+                        $"Заказ №{item.Order}, «{item.Name}» (шаг {item.Step}) начинается до завершения {names}.");
                 }
 
                 previous = item;
@@ -447,11 +549,11 @@ public sealed class ScheduleWorkspace
         }
     }
 
-    private static void ValidatePlacement(Operation operation, string resourceName)
+    private static void ValidatePlacement(Operation operation, string resourceName, int horizon)
     {
-        if (operation.Start is < 0 or >= ScheduleHorizon.Minutes || operation.Duration < 1 ||
-            operation.Duration > ScheduleHorizon.Minutes - operation.Start)
-            throw new InvalidOperationException("Операция должна длиться хотя бы минуту и помещаться в пределах трёх суток.");
+        if (operation.Start < 0 || operation.Start >= horizon || operation.Duration < 1 ||
+            operation.Duration > horizon - operation.Start)
+            throw new InvalidOperationException("Операция должна длиться хотя бы минуту и помещаться в календарь ресурсов.");
         if (operation.AllowedResources is { } allowed && !allowed.Contains(operation.Resource, StringComparer.Ordinal))
             throw new InvalidOperationException($"Ресурс «{resourceName}» не подходит для операции «{operation.Name}».");
     }
@@ -484,19 +586,19 @@ public sealed class ScheduleWorkspace
         state = next;
     }
 
-    private static Dictionary<string, string> LoadDefaults()
+    private static Dictionary<string, string> LoadCase(string prefix) =>
+        new[] { "GenerateOrders.cs", "GenerateResources.cs", "GenerateOperations.cs", "AlignOrders.cs", "BorschtTechnology.cs", "ResourceParking.cs" }
+            .ToDictionary(name => name, name => ReadCaseSource($"{prefix}.{name}"));
+
+    private static string ReadCaseSource(string name)
     {
-        var assembly = Assembly.GetExecutingAssembly();
-        return new[] { "GenerateOrders.cs", "GenerateResources.cs", "GenerateOperations.cs", "AlignOrders.cs", "BorschtTechnology.cs", "ResourceParking.cs" }.ToDictionary(name => name, name =>
-        {
-            using var stream = assembly.GetManifestResourceStream($"Defaults.{name}")!;
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
-        });
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)!;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     private sealed record PlanData(long OrderRevision, Resource[] Resources, Operation[] Operations,
-        string[]? PendingOperations = null);
+        string[]? PendingOperations = null, DateOnly? StartDate = null);
 
     private sealed record WorkspaceState(long Version, long PlanRevision, long SourceRevision, long OrderRevision,
         PlanData Plan, Order[] Orders, Dictionary<string, string> Sources, Dictionary<string, string>? Drafts = null);
